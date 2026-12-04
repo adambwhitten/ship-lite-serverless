@@ -1,0 +1,814 @@
+/* Workspace left rail — flat project / agent / branch rows (see WorkspaceSidebar.tsx). */
+
+.workspace-sidebar {
+  position: relative;
+  z-index: var(--z-dropdown);
+  display: flex;
+  flex-direction: column;
+  width: var(--size-sidebar-project);
+  flex-shrink: 0;
+  background: var(--surface-panel);
+  min-height: 0;
+  overflow: hidden;
+  font-family: var(--font-ui);
+  font-size: var(--font-size-11);
+  color: var(--text-primary);
+}
+
+/* The project titlebar is rendered above `.workspace-body`, while the
+ * sidebar's resize handle starts inside that body. Keep the divider visually
+ * continuous through the titlebar without changing the handle's layout or
+ * pointer target. The custom property follows the live resize width. */
+.app.workspace .workspace-sidebar::before {
+  position: fixed;
+  inset-block-start: calc(
+    var(--control-height-standard) + (var(--space-08) * 2) - var(--border-width-default)
+  );
+  inset-inline-start: 0;
+  width: var(--workspace-sidebar-width);
+  height: var(--border-width-default);
+  background: var(--surface-panel);
+  content: '';
+  pointer-events: none;
+  z-index: var(--z-dropdown);
+}
+
+.app.workspace .workspace-sidebar::after {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-start: var(--workspace-sidebar-width);
+  width: var(--border-width-default);
+  background: var(--border-default);
+  content: '';
+  pointer-events: none;
+  z-index: var(--z-dropdown);
+}
+
+/* Home owns no shared titlebar: its navigation row is the top of the sidebar.
+ * Keep this exception for loading states that still render a titlebar. */
+.app.workspace-home:not(.has-workspace-titlebar) .workspace-sidebar::before {
+  display: none;
+}
+
+/* When a loading state has a shared titlebar, keep the sidebar divider out of
+ * that chrome instead of drawing through its navigation controls. */
+.app.workspace-home.has-workspace-titlebar .workspace-sidebar::after {
+  inset-block-start: calc(
+    var(--control-height-standard) + (var(--space-08) * 2) - var(--border-width-default)
+  );
+}
+
+/* Every descendant uses border-box so `width: 100%` + padding never
+ * overflows. Without this, rows that set width: 100% with padding
+ * pushed a few pixels past the 240px sidebar and forced a horizontal
+ * scrollbar. */
+.workspace-sidebar,
+.workspace-sidebar *,
+.workspace-sidebar *::before,
+.workspace-sidebar *::after {
+  box-sizing: border-box;
+}
+
+/* Home and project-loading render their navigation controls inside the
+ * sidebar whenever a shared titlebar does not own them. */
+.projects-with-rail .workspace-sidebar {
+  padding-top: 0;
+}
+
+.app.workspace-home .workspace-sidebar {
+  z-index: var(--z-workspace-header);
+}
+
+.app.workspace-home .workspace-sidebar-top-row {
+  height: calc(var(--control-height-standard) + (var(--space-08) * 2));
+  min-height: calc(var(--control-height-standard) + (var(--space-08) * 2));
+  gap: 0;
+  /* The left inset clears the traffic lights. The extra --space-08 gives the
+     nav row a little air off them now that it carries four buttons. */
+  padding: 0 var(--space-08) 0
+    calc(
+      var(--space-32) + var(--space-32) + var(--spacing-md) + var(--button-gap) + var(--space-08)
+    );
+}
+
+/* Every control in this row is one icon-only box at the standard control
+   height, matching the titlebar's Home control instead of stretching with the
+   resizable sidebar. Four of them span 90px to 210px inside the 219px default
+   width, which is the width that default was chosen for.
+
+   They were briefly pinned to --size-sidebar-project-shortcut (24px) to make
+   room for a fifth destination that has since moved inside the project. The
+   fifth is gone; the shrunk boxes only left the group floating short of the
+   resize edge. The toggle is included here because it previously got just
+   `flex-shrink: 0` and kept the default width while its neighbours were pinned
+   — identical icons, so only the hover rectangle gave it away. Expanded only:
+   the collapsed rail sizes these itself. */
+.app.workspace-home
+  .workspace-sidebar:not(.is-hidden)
+  .workspace-sidebar-top-row
+  :is(.workspace-sidebar-toggle, .workspace-sidebar-home) {
+  width: var(--button-height);
+  min-width: var(--button-height);
+  height: var(--button-height);
+  min-height: var(--button-height);
+  flex: 0 0 var(--button-height);
+  padding-inline: 0;
+}
+
+/* Collapsing Home reduces the process rail, but the window/navigation row
+ * remains intact. Keep the rail divider continuous from the window top; its
+ * row gradient masks and then reveals it smoothly around the controls. */
+.app.workspace-home .workspace-sidebar.is-hidden {
+  overflow: visible;
+  border-right: var(--stroke-1) solid var(--border-default);
+}
+
+.app.workspace-home .workspace-sidebar.is-hidden::after {
+  display: none;
+}
+
+.app.workspace-home .workspace-sidebar.is-hidden .workspace-sidebar-top-row {
+  position: relative;
+  width: max-content;
+  flex-direction: row;
+  gap: 0;
+  background: var(--surface-app);
+  border-bottom: none;
+  z-index: var(--z-workspace-header);
+}
+
+/* Offset the rail transition without changing its length or stops. The row
+ * remains the main-section surface behind every top control; only the
+ * rail-width overlay transitions into the sidebar below it. */
+.app.workspace-home .workspace-sidebar.is-hidden .workspace-sidebar-top-row::before {
+  position: absolute;
+  inset-block-start: var(--space-10);
+  inset-inline-start: 0;
+  width: calc(var(--control-height-standard) + (var(--space-08) * 2));
+  height: calc(var(--control-height-standard) + (var(--space-08) * 2));
+  background: linear-gradient(
+    to bottom,
+    var(--surface-app) 0%,
+    var(--surface-app) 70%,
+    transparent 100%
+  );
+  background-color: var(--surface-panel);
+  content: '';
+  pointer-events: none;
+  z-index: var(--z-dropdown);
+}
+
+.app.workspace-home .workspace-sidebar.is-hidden .workspace-sidebar-top-row::after {
+  position: absolute;
+  inset-block-start: var(--space-10);
+  inset-inline-start: calc(
+    var(--control-height-standard) + (var(--space-08) * 2) - var(--border-width-default)
+  );
+  width: var(--border-width-default);
+  height: calc(var(--control-height-standard) + (var(--space-08) * 2));
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    transparent 70%,
+    var(--border-default) 100%
+  );
+  content: '';
+  pointer-events: none;
+  z-index: var(--z-dropdown);
+}
+
+.app.workspace-home .workspace-sidebar.is-hidden .workspace-sidebar-top-row > * {
+  position: relative;
+  z-index: var(--z-workspace-header);
+}
+
+.app.workspace-home .workspace-sidebar.is-hidden .workspace-sidebar-search-panel {
+  position: relative;
+  z-index: var(--z-workspace-header);
+}
+
+/* Top row — wraps the Home button and workspace switcher dot side-by-side.
+ * The row owns the border-bottom so neither child duplicates it. */
+.workspace-sidebar-top-row {
+  display: flex;
+  align-items: center;
+  gap: var(--button-gap);
+  padding: var(--space-08);
+  border-bottom: var(--stroke-1) solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.workspace-sidebar-toggle {
+  flex-shrink: 0;
+}
+
+/* Collapsed rail: only as wide as the icon controls plus their padding.
+   !important beats the inline resize width on the aside. */
+.workspace-sidebar.is-hidden {
+  width: calc(var(--control-height-standard) + (var(--space-08) * 2)) !important;
+  border-right: var(--stroke-1) solid var(--border-default);
+}
+
+/* The resize handle is a sibling of the aside; hide it while collapsed
+   since the collapsed rail is not user-resizable. */
+.workspace-sidebar.is-hidden + .panel-resize-handle {
+  display: none;
+}
+
+.workspace-sidebar.is-hidden .workspace-sidebar-top-row {
+  flex-direction: column;
+  gap: var(--button-gap);
+}
+
+.workspace-sidebar.is-hidden .workspace-sidebar-toggle,
+.workspace-sidebar.is-hidden .workspace-sidebar-home,
+.workspace-sidebar.is-hidden .workspace-sidebar-support,
+.workspace-sidebar.is-hidden .workspace-sidebar-settings {
+  width: var(--control-height-standard);
+  min-width: var(--control-height-standard);
+  height: var(--control-height-standard);
+  flex: 0 0 var(--control-height-standard);
+  padding: 0;
+}
+
+.workspace-sidebar.is-hidden .workspace-sidebar-footer-actions {
+  flex-direction: column;
+}
+
+.workspace-sidebar.is-hidden .workspace-sidebar-home {
+  justify-content: center;
+}
+
+.workspace-sidebar.is-hidden .workspace-sidebar-add-project > span:last-child {
+  display: none;
+}
+
+/* Home row — height matches the workspace header band so the navigation
+ * controls sit at the same vertical position as the traffic lights. */
+.workspace-sidebar-home {
+  flex: 1;
+}
+
+/* Sidebar-top palette trigger — button styled like a search input. The
+ * real search happens inside the Cmd+K palette; clicking opens it. */
+.workspace-sidebar-search-panel {
+  padding: var(--space-08);
+  border-bottom: var(--stroke-1) solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.workspace-sidebar-filter {
+  display: flex;
+  align-items: center;
+  gap: var(--space-08);
+  width: 100%;
+  height: var(--control-height-standard);
+  margin: 0;
+  padding: 0 var(--space-06) 0 var(--space-09);
+  background: var(--surface-app);
+  border: none;
+  border-radius: var(--radius-card);
+  color: var(--text-faint);
+  flex-shrink: 0;
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--font-size-11);
+  text-align: left;
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.workspace-sidebar-filter:hover {
+  background: var(--surface-control);
+  color: var(--text-secondary);
+}
+
+.workspace-sidebar.is-hidden .workspace-sidebar-filter {
+  justify-content: center;
+  padding: 0;
+}
+
+.workspace-sidebar.is-hidden .workspace-sidebar-filter-placeholder,
+.workspace-sidebar.is-hidden .workspace-sidebar-filter-shortcut {
+  display: none;
+}
+
+.workspace-sidebar-filter-placeholder {
+  flex: 1;
+  color: currentColor;
+  font-weight: var(--font-weight-medium);
+}
+
+.workspace-sidebar-filter-shortcut {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--size-sidebar-shortcut);
+  padding: 0 var(--space-06);
+  background: var(--surface-control);
+  border: var(--stroke-1) solid var(--border-subtle);
+  border-radius: var(--radius-4);
+  color: var(--text-secondary);
+  font-size: var(--font-size-12);
+  line-height: var(--line-height-default);
+  box-shadow: var(--shadow-button);
+}
+
+/* PROTOTYPE (workflows/inbox): the Inbox nav button carries an unread badge.
+   The wrapper exists only to anchor the badge to the icon button. */
+.workspace-sidebar-inbox {
+  position: relative;
+  display: inline-flex;
+}
+
+.workspace-sidebar-inbox-badge {
+  position: absolute;
+  top: calc(var(--spacing-2xs) * -1);
+  right: calc(var(--spacing-2xs) * -1);
+  min-width: var(--spacing-md);
+  height: var(--spacing-md);
+  padding: 0 var(--spacing-2xs);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  background: var(--accent-error);
+  color: var(--text-white);
+  font-family: var(--font-ui);
+  font-size: var(--font-size-badge);
+  font-weight: var(--font-weight-label);
+  line-height: 1;
+  pointer-events: none;
+}
+
+/* ==========================================================================
+ * Rail — flat, one-line rows after Cursor's agent sidebar.
+ * ========================================================================== */
+
+:root {
+  /* One step up from the old dense rail, matching Settings' rows and type. */
+  --rail-row-height: calc(var(--size-control-standard) + var(--space-02));
+  --rail-font-size: var(--font-size-subhead);
+  --rail-icon-size: 16px;
+  --rail-pad-inline: var(--space-08);
+}
+
+/* ---- Collapsed rail: an icon strip, never zero-width ---- */
+:root {
+  /* Wide enough to clear the macOS traffic lights sitting above it. */
+  --rail-collapsed-width: 90px;
+}
+
+.workspace-sidebar.rail.is-collapsed {
+  width: var(--rail-collapsed-width) !important;
+  overflow: visible;
+}
+
+.rail-strip {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  min-height: 0;
+}
+
+.rail-strip-top {
+  width: 100%;
+  height: var(--column-header-height);
+  flex-shrink: 0;
+}
+
+.rail-strip-items,
+.rail-strip-bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-04);
+  width: 100%;
+}
+
+.rail-strip-items {
+  flex: 1;
+  padding-top: var(--space-04);
+}
+
+.rail-strip-bottom {
+  padding: var(--space-08) 0 var(--space-12);
+  border-top: var(--border-width-default) solid var(--border-subtle);
+}
+
+.rail-strip-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: var(--radius-8);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: default;
+  transition:
+    background-color var(--transition-interaction-fast),
+    color var(--transition-interaction-fast);
+}
+
+.rail-strip-item:hover {
+  background: var(--tint-subtle);
+  color: var(--text-primary);
+}
+
+.rail-strip-item.is-active {
+  color: var(--text-primary);
+}
+
+/* Current-page marker: a short bar on the strip's left edge. */
+.rail-strip-item.is-active::before {
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: calc((var(--rail-collapsed-width) - 40px) / -2);
+  width: 3px;
+  border-radius: 0 var(--radius-2) var(--radius-2) 0;
+  background: var(--text-primary);
+  content: '';
+}
+
+.rail-strip-item:focus-visible,
+.rail-strip-new:focus-visible {
+  outline: var(--focus-ring-width) solid var(--accent-focus);
+  outline-offset: 1px;
+}
+
+.rail-strip-badge {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 7px;
+  height: 7px;
+  border: var(--stroke-2) solid var(--surface-panel);
+  border-radius: var(--radius-pill);
+  background: var(--text-primary);
+  box-sizing: content-box;
+}
+
+/* Primary action: a filled circle, the one loud thing in the strip. */
+.rail-strip-new {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin: var(--space-04) 0 var(--space-08);
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--accent-active);
+  color: var(--text-on-accent);
+  cursor: default;
+  transition: background-color var(--transition-interaction-fast);
+}
+
+.rail-strip-new:hover {
+  background: var(--accent-active-hover);
+}
+
+.rail-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: var(--space-08) var(--space-06) var(--space-16);
+  scrollbar-width: none;
+}
+
+.rail-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.rail-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-02);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rail-nav {
+  margin-bottom: var(--space-16);
+}
+
+.rail-group + .rail-group {
+  margin-top: var(--spacing-xl);
+}
+
+.rail-group-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-04);
+  height: 24px;
+  margin-bottom: var(--space-04);
+  padding: 0 var(--space-02) 0 var(--rail-pad-inline);
+}
+
+.rail-group-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: var(--font-size-body-sm);
+  font-weight: var(--font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Row */
+.rail-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  height: var(--rail-row-height);
+  padding: 0 var(--space-06) 0 var(--rail-pad-inline);
+  border-radius: var(--radius-control);
+  color: var(--text-primary);
+  font-size: var(--rail-font-size);
+  user-select: none;
+  outline: none;
+}
+
+.rail-row.is-clickable {
+  cursor: default;
+}
+
+.rail-row.is-clickable:hover {
+  background: var(--tint-subtle);
+}
+
+.rail-row.is-active,
+.rail-row.is-active:hover {
+  background: var(--surface-selected);
+}
+
+.rail-row:focus-visible {
+  box-shadow: inset 0 0 0 var(--focus-ring-width) var(--accent-focus);
+}
+
+.rail-icon {
+  display: inline-flex;
+  flex: 0 0 var(--rail-icon-size);
+  align-items: center;
+  justify-content: center;
+  width: var(--rail-icon-size);
+  height: var(--rail-icon-size);
+  color: var(--text-secondary);
+}
+
+.rail-row.is-active .rail-icon {
+  color: var(--text-primary);
+}
+
+.rail-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rail-meta {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  font-size: var(--font-size-body-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.rail-row.is-attention .rail-meta {
+  color: var(--accent-warning);
+}
+
+/* Hover actions replace the meta in place so the row never reflows. */
+.rail-hover {
+  display: none;
+  align-items: center;
+  gap: var(--space-02);
+  flex-shrink: 0;
+}
+
+.rail-row:hover .rail-hover,
+.rail-row:focus-within .rail-hover,
+.rail-hover:has([aria-expanded='true']) {
+  display: inline-flex;
+}
+
+.rail-row:hover .rail-meta,
+.rail-row:focus-within .rail-meta {
+  display: none;
+}
+
+.rail-more,
+.rail-action.button,
+.rail-hover .rail-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-4);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: default;
+}
+
+.rail-more:hover,
+.rail-hover .rail-action:hover {
+  background: var(--tint-strong);
+  color: var(--text-primary);
+}
+
+.rail-group-header .rail-more {
+  opacity: 0;
+}
+
+.rail-group:hover .rail-group-header .rail-more,
+.rail-group-header .rail-more:focus-visible,
+.rail-group-header .rail-more[aria-expanded='true'] {
+  opacity: 1;
+}
+
+.rail-rename {
+  flex: 1;
+  min-width: 0;
+  height: 20px;
+  padding: 0 var(--space-04);
+  border: none;
+  border-radius: var(--radius-4);
+  outline: var(--focus-ring-width) solid var(--accent-focus);
+  background: var(--surface-app);
+  color: var(--text-primary);
+  font: inherit;
+}
+
+/* Status glyphs */
+.rail-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-pill);
+  background: var(--text-faint);
+}
+
+.rail-dot.is-active {
+  background: var(--accent-success);
+}
+
+.rail-dot.is-attention {
+  background: var(--accent-warning);
+  animation: rail-pulse 1.6s var(--ease-standard) infinite;
+}
+
+.rail-dot.is-muted {
+  background: transparent;
+  box-shadow: inset 0 0 0 var(--stroke-1) var(--text-faint);
+}
+
+@keyframes rail-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.rail-loader {
+  color: var(--accent-active);
+}
+
+/* Git glyphs — state carried by color, as in Cursor. */
+.rail-branch,
+.rail-pr {
+  display: inline-flex;
+  color: var(--text-secondary);
+}
+
+.rail-pr.is-open {
+  color: var(--accent-success);
+}
+
+.rail-pr.is-draft {
+  color: var(--text-muted);
+}
+
+.rail-pr.is-merged {
+  color: var(--color-system-purple);
+}
+
+.rail-pr.is-closed {
+  color: var(--accent-error);
+}
+
+/* Footer: workspace + settings */
+.rail-footer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-04);
+  padding: var(--space-08) var(--space-06);
+  border-top: var(--stroke-1) solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.rail-workspace {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-08);
+  min-width: 0;
+  height: var(--rail-row-height);
+  padding: 0 var(--space-08) 0 var(--space-06);
+  border: none;
+  border-radius: var(--radius-6);
+  background: transparent;
+  color: var(--text-primary);
+  cursor: default;
+  font: inherit;
+  font-size: var(--rail-font-size);
+  text-align: left;
+}
+
+.rail-workspace:hover,
+.rail-workspace[aria-expanded='true'] {
+  background: var(--tint-subtle);
+}
+
+.rail-workspace > svg {
+  color: var(--text-muted);
+  transform: rotate(180deg);
+}
+
+.rail-workspace-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rail-workspace-spacer {
+  flex: 1;
+}
+
+.rail-workspace-dot {
+  display: inline-flex;
+  flex: 0 0 20px;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-6);
+  color: var(--color-white);
+  font-family: var(--font-rounded);
+  font-size: var(--font-size-11);
+  font-weight: var(--font-weight-bold);
+}
+
+.rail-workspace-dot.is-small {
+  flex-basis: 16px;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--radius-4);
+  font-size: var(--font-size-10);
+}
+
+.rail-workspace-menu,
+.rail-menu {
+  min-width: 220px;
+}
+
+/* Workspace switcher rows: name · plan · Claude login dot. */
+.rail-workspace-option {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--spacing-xs);
+  min-width: 0;
+}
+
+.rail-workspace-option-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rail-workspace-option-plan {
+  color: var(--text-muted);
+  font-size: var(--font-size-badge);
+}
+
+.rail-workspace-option .account-claude-dot,
+.rail-workspace .account-claude-dot {
+  margin-right: 0;
+}

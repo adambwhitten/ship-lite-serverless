@@ -1,0 +1,5 @@
+{
+  "kitVersion": {{kit_version}},
+  "github": { "owner": {{github_owner_json}} },
+  "sanity": { "dataset": "production" }
+}

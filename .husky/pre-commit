@@ -1,0 +1,21 @@
+#!/bin/sh
+
+# Ensure cargo/rustup are on PATH (GUI apps like VS Code don't inherit shell PATH)
+export PATH="$HOME/.cargo/bin:$PATH"
+
+# Lint and format staged JS/TS/CSS files
+pnpm exec lint-staged
+
+# Ship Lite's own checks: types, patterns, tests related to the change (on
+# Node 22, ignoring the known failures in scripts/known-test-failures.txt) and
+# Rust. The same gate `pnpm ship` uses.
+export PATH="/opt/homebrew/opt/node@22/bin:$PATH"
+bash scripts/check-fast.sh || exit 1
+
+# Format any staged Rust files
+STAGED_RS=$(git diff --cached --name-only --diff-filter=ACMR | grep '\.rs$' || true)
+if [ -n "$STAGED_RS" ]; then
+  echo "Formatting Rust files..."
+  (cd src-tauri && cargo fmt) || exit 1
+  echo "$STAGED_RS" | xargs git add
+fi

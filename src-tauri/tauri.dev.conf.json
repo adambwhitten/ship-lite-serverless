@@ -1,0 +1,8 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Ship Lite Server-less - Dev",
+  "identifier": "com.shiplite.serverless.dev",
+  "bundle": {
+    "icon": ["icons-dev/icon.icns", "icons-dev/icon.ico", "icons-dev/icon.png"]
+  }
+}

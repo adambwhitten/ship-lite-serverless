@@ -1,0 +1,453 @@
+/* Context panel — a project's private outside context (meetings, notes,
+   screenshots, files, links).
+   Rams styling: one surface, hairline section dividers, quiet rows (no
+   per-row cards), tint on hover, colour only for state. */
+
+.context-modal {
+  width: min(720px, calc(100vw - var(--spacing-2xl)));
+  padding: 0;
+  overflow: hidden;
+}
+
+.context-body {
+  display: flex;
+  flex-direction: column;
+  height: min(620px, 72vh);
+  min-height: 0;
+  transition: background-color var(--transition-interaction-fast);
+}
+
+.context-body.is-dragging {
+  background: var(--tint-subtle);
+  box-shadow: inset 0 0 0 var(--border-width-emphasis) var(--border-strong);
+}
+
+/* ---- Toolbar (top) ---- */
+.context-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md) var(--spacing-xl);
+  border-bottom: var(--border-width-default) solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.context-hint {
+  flex: 1;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--font-size-12);
+  line-height: var(--line-height-help);
+}
+
+.context-hint code {
+  font-family: var(--font-code);
+  font-size: var(--font-size-11);
+}
+
+.context-search {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--spacing-sm);
+  height: 32px;
+  padding: 0 var(--spacing-md);
+  border: var(--border-width-default) solid var(--border-default);
+  border-radius: var(--radius-control);
+  background: var(--surface-app);
+  color: var(--text-muted);
+}
+
+.context-search:focus-within {
+  border-color: var(--border-strong);
+}
+
+.context-search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--font-size-13);
+}
+
+.context-search input::placeholder {
+  color: var(--text-muted);
+}
+
+/* ---- Scrolling list ---- */
+.context-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--spacing-xs) var(--spacing-md) var(--spacing-md);
+}
+
+.context-group + .context-group {
+  margin-top: var(--spacing-sm);
+}
+
+.context-group-label {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  padding: var(--spacing-md) var(--spacing-sm) var(--spacing-xs);
+  background: var(--surface-panel);
+  color: var(--text-secondary);
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-semibold);
+}
+
+.context-group-count {
+  margin-left: var(--spacing-2xs);
+  color: var(--text-muted);
+  font-weight: var(--font-weight-regular);
+}
+
+.context-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.context-item,
+.context-pick {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  min-height: 52px;
+  padding: var(--spacing-sm);
+  border-radius: var(--radius-control);
+  transition: background-color var(--transition-interaction-fast);
+}
+
+.context-item:hover,
+.context-pick:hover {
+  background: var(--tint-subtle);
+}
+
+.context-pick.is-selected,
+.context-pick.is-selected:hover {
+  background: var(--tint-strong);
+}
+
+.context-item-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.context-item-title {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+}
+
+.context-item-meta {
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: var(--font-size-12);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.context-item-date {
+  flex-shrink: 0;
+  min-width: 52px;
+  color: var(--text-muted);
+  font-size: var(--font-size-12);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.context-item-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--spacing-2xs);
+}
+
+.context-badge {
+  padding: 0 var(--spacing-xs);
+  border-radius: var(--radius-sm);
+  background: var(--tint-strong);
+  color: var(--text-secondary);
+  font-size: var(--font-size-11);
+  font-weight: var(--font-weight-medium);
+  line-height: 18px;
+}
+
+/* ---- Custom checkbox (the native input stays for a11y, visually hidden) ---- */
+.context-check-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.context-check {
+  display: inline-flex;
+  flex: 0 0 16px;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border: var(--border-width-default) solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text-on-accent);
+  transition:
+    background-color var(--transition-interaction-fast),
+    border-color var(--transition-interaction-fast);
+}
+
+.context-check.is-checked {
+  border-color: var(--accent-active);
+  background: var(--accent-active);
+}
+
+.context-pick:has(.context-check-input:focus-visible) .context-check {
+  outline: var(--focus-ring-width) solid var(--accent-focus);
+  outline-offset: 2px;
+}
+
+/* ---- Empty / footer ---- */
+.context-empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-xl);
+  color: var(--text-primary);
+  text-align: center;
+}
+
+.context-empty p {
+  margin: 0;
+}
+
+.context-muted {
+  color: var(--text-muted);
+  font-size: var(--font-size-12);
+}
+
+.context-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md) var(--spacing-xl);
+  border-top: var(--border-width-default) solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.context-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+/* ---- Add menu hint ---- */
+.context-menu-hint {
+  padding: var(--spacing-xs) var(--spacing-md);
+  color: var(--text-muted);
+  font-size: var(--font-size-11);
+}
+
+/* ---- "What we know" — the brief, as the panel's front page ---- */
+.context-brief {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-md);
+  margin: var(--spacing-md) var(--spacing-xl) 0;
+  padding: var(--spacing-md);
+  border: var(--border-width-default) solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--surface-control);
+  flex-shrink: 0;
+}
+
+.context-brief-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.context-brief-title {
+  margin: 0 0 var(--spacing-xs);
+  color: var(--text-primary);
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-semibold);
+}
+
+.context-brief-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2xs);
+  margin: 0;
+  padding-left: var(--spacing-lg);
+  color: var(--text-secondary);
+  font-size: var(--font-size-12);
+  line-height: var(--line-height-help);
+}
+
+.context-brief-list li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.context-brief-actions {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--spacing-xs);
+}
+
+/* ---- Filters ---- */
+.context-filters {
+  padding: var(--spacing-md) var(--spacing-xl) 0;
+  flex-shrink: 0;
+}
+
+/* ---- Item rows: open button + actions ---- */
+.context-item {
+  padding: 0 var(--spacing-sm) 0 0;
+}
+
+.context-item-open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--spacing-md);
+  min-width: 0;
+  min-height: 52px;
+  padding: var(--spacing-sm);
+  border: none;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: default;
+}
+
+.context-item-open:focus-visible {
+  outline: var(--focus-ring-width) solid var(--accent-focus);
+  outline-offset: -2px;
+}
+
+.context-item-icon {
+  display: inline-flex;
+  flex: 0 0 32px;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--tint-subtle);
+  color: var(--text-secondary);
+}
+
+.context-item-icon.has-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.context-item-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.context-item-meta.is-status {
+  color: var(--text-muted);
+}
+
+.context-adding {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-sm);
+  color: var(--text-muted);
+  font-size: var(--font-size-12);
+}
+
+/* ---- Detail ---- */
+.context-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md) var(--spacing-xl);
+}
+
+.context-detail-image {
+  max-width: 100%;
+  max-height: 360px;
+  align-self: flex-start;
+  border: var(--border-width-default) solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  object-fit: contain;
+}
+
+.context-detail-text {
+  margin: 0;
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: var(--font-size-13);
+  line-height: var(--line-height-help);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* ---- Composer ---- */
+.context-compose-title {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 var(--spacing-md);
+  border: var(--border-width-default) solid var(--border-default);
+  border-radius: var(--radius-control);
+  background: var(--surface-app);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--font-size-13);
+  outline: none;
+}
+
+.context-compose-text {
+  flex: 1;
+  min-height: 0;
+  margin: var(--spacing-md) var(--spacing-xl);
+  padding: var(--spacing-md);
+  border: var(--border-width-default) solid var(--border-default);
+  border-radius: var(--radius-card);
+  background: var(--surface-app);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--font-size-13);
+  line-height: var(--line-height-help);
+  resize: none;
+  outline: none;
+}
+
+.context-compose-title:focus,
+.context-compose-text:focus {
+  border-color: var(--border-strong);
+}

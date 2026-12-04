@@ -1,0 +1,137 @@
+/* Main-branch-banner-local colors — intentional one-offs, not part of the global scale. */
+:root {
+  --banner-amber-bright: #fcd34d;
+}
+
+/* Main Branch Warning Banner */
+.main-branch-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  background: rgba(var(--accent-warning-rgb), 0.1);
+  border-bottom: 1px solid var(--border-default);
+  flex-wrap: wrap;
+}
+
+.main-branch-banner-content {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+
+.main-branch-banner-content svg {
+  flex-shrink: 0;
+  color: var(--accent-warning);
+}
+
+.main-branch-banner-text {
+  font-size: var(--font-size-body-lg);
+  color: var(--accent-warning);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Responsive: stack banner content on narrow windows */
+@media (max-width: 600px) {
+  .main-branch-banner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .main-branch-banner-text {
+    white-space: normal;
+  }
+
+  .main-branch-banner-action {
+    align-self: flex-start;
+  }
+}
+
+.main-branch-banner-text strong {
+  font-weight: 600;
+  color: var(--banner-amber-bright);
+}
+
+.main-branch-banner-action {
+  white-space: nowrap;
+}
+
+.main-branch-banner-action.button--default {
+  background: var(--button-warning-surface);
+  color: var(--accent-warning);
+}
+
+.main-branch-banner-action.button--default:hover:not(:disabled) {
+  background: var(--button-warning-surface-hover);
+  color: var(--button-warning-text-hover);
+}
+
+.main-branch-banner-action.button--default .button__icon > svg {
+  color: inherit;
+}
+
+/* Branches live behind a connected GitHub repo (issue #612) — the button stays
+   visible so the offered fix is still discoverable, with the reason on hover. */
+.main-branch-banner-action:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.main-branch-banner-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-size-body-md);
+  color: var(--accent-warning);
+  cursor: pointer;
+  white-space: nowrap;
+  opacity: 0.8;
+  transition: opacity var(--transition);
+}
+
+.main-branch-banner-checkbox:hover {
+  opacity: 1;
+}
+
+.main-branch-banner-checkbox input[type='checkbox'] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  border: 1px solid rgba(var(--accent-warning-rgb), 0.4);
+  border-radius: 3px;
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background-color var(--transition),
+    color var(--transition),
+    border-color var(--transition);
+}
+
+.main-branch-banner-checkbox input[type='checkbox']:hover {
+  border-color: rgba(var(--accent-warning-rgb), 0.6);
+  background: rgba(var(--accent-warning-rgb), 0.1);
+}
+
+.main-branch-banner-checkbox input[type='checkbox']:checked {
+  background: var(--accent-warning);
+  border-color: var(--accent-warning);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.main-branch-banner-checkbox input[type='checkbox']:checked::after {
+  content: '';
+  width: 4px;
+  height: 8px;
+  border: solid var(--surface-recessed);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) translateY(-1px);
+}

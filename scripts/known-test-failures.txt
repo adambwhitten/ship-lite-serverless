@@ -1,0 +1,68 @@
+src/commands/useLayoutCommands.test.tsx > running one > floats a docked panel and docks a floating one
+src/commands/useLayoutCommands.test.tsx > running one > moves a panel towards the preview, which is the move worth having
+src/commands/useLayoutCommands.test.tsx > running one > moves a panel up and down within its current stack
+src/commands/useLayoutCommands.test.tsx > running one > moves a stacked panel into a new column on either side
+src/commands/useLayoutCommands.test.tsx > running one > saves the arrangement as the default, and resets back to following it
+src/commands/useLayoutCommands.test.tsx > what the palette offers > hides save-as-default and reset until they would do something
+src/commands/useLayoutCommands.test.tsx > what the palette offers > offers exactly one scope switch for the current mode
+src/commands/useLayoutCommands.test.tsx > what the palette offers > offers stack directions and new-column moves only for panels in a stack
+src/commands/useLayoutCommands.test.tsx > what the palette offers > offers stacking only when a neighbouring column can accept it
+src/components/edit/ValuePropertyControl.test.tsx > ValuePropertyControl radius values > copies a single border-radius value into all four corner fields when unlocked
+src/components/edit/ValuePropertyControl.test.tsx > ValuePropertyControl radius values > starts linked and renders the locked icon action
+src/components/setup/SetupItem.test.tsx > SetupItem > renders "ready" status with checkmark icon and version string
+src/components/terminal/terminalTheme.test.ts > createTerminalOptions > keeps the build surface contract explicit
+src/components/terminal/terminalTheme.test.ts > createTerminalOptions > keeps the connection surface contract explicit
+src/components/terminal/terminalTheme.test.ts > createTerminalOptions > keeps the logs surface contract explicit
+src/components/terminal/terminalTheme.test.ts > createTerminalOptions > keeps the normal surface contract explicit
+src/components/terminal/terminalTheme.test.ts > createTerminalOptions > keeps the onboarding surface contract explicit
+src/components/workspace/WorkspaceDock.test.tsx > focus and body portals > keeps preview sibling order stable while changing its visual flex order
+src/components/workspace/WorkspaceDock.test.tsx > stacked rendering > honors a dynamic panel width preference when no column width was committed
+src/components/workspace/WorkspaceDock.test.tsx > stacked rendering > omits floating and closed members without changing source structure
+src/components/workspace/WorkspaceDock.test.tsx > stacked rendering > renders multiple panels in one column with one horizontal divider
+src/components/workspace/WorkspaceDock.test.tsx > stacked rendering > starts a stack at the widest member default width
+src/components/workspace/WorkspaceDock.test.tsx > stacked rendering > supports three-panel stacks with two shared dividers
+src/components/workspace/WorkspaceDock.test.tsx > two-dimensional dragging > leaves a docked panel at its release position when dropped away from a rail target
+src/components/workspace/WorkspaceDock.test.tsx > two-dimensional dragging > reorders a panel within a stack when released below another panel
+src/components/workspace/WorkspaceDock.test.tsx > vertical resizing > keeps weight changes local until the horizontal divider is released
+src/components/workspace/WorkspaceLayoutMenu.test.tsx > the default > offers nothing to reset on a project that has no arrangement of its own
+src/components/workspace/WorkspaceLayoutMenu.test.tsx > the default > offers nothing to save until something has changed
+src/components/workspace/WorkspaceLayoutMenu.test.tsx > the default > resets a project back to following the default
+src/components/workspace/WorkspaceLayoutMenu.test.tsx > the layout persistence scope selector > works at the top of the legacy menu
+src/components/workspace/WorkspaceLayoutMenu.test.tsx > the layout persistence scope selector > works at the top of the new menu
+src/components/workspace/WorkspaceLayoutMenu.test.tsx > the menu > applies a preset as an ordinary layout
+src/components/workspace/WorkspaceLayoutMenu.test.tsx > the menu > floats and re-docks a panel, and the pin says which it is
+src/components/workspace/WorkspaceLayoutMenu.test.tsx > the menu > keeps the drag handle as the leading row control
+src/components/workspace/WorkspaceLayoutMenu.test.tsx > the menu > moves a panel across the preview a step at a time
+src/components/workspace/WorkspaceLayoutMenu.test.tsx > the menu > renders a full-row portal overlay that follows the pointer
+src/components/workspace/WorkspaceLayoutMenu.test.tsx > the menu > sorts around the locked Preview separator and keeps the menu open
+src/components/workspace/WorkspaceLayoutMenu.test.tsx > the spatial implementation switch > accepts a whole column dropped onto the Right section header
+src/components/workspace/WorkspaceLayoutMenu.test.tsx > the spatial implementation switch > can target a floating panel in a hidden source column
+src/components/workspace/WorkspaceLayoutMenu.test.tsx > the spatial implementation switch > focuses the first layout control rather than the footer on open
+src/components/workspace/WorkspaceLayoutMenu.test.tsx > the spatial implementation switch > keeps an existing Right column below its heading during a cross-side drag
+src/components/workspace/WorkspaceLayoutMenu.test.tsx > the spatial implementation switch > keeps floating reversible from the spatial editor
+src/components/workspace/WorkspaceLayoutMenu.test.tsx > the spatial implementation switch > keeps spatial drag targets in one visual order across columns and the tray
+src/components/workspace/WorkspaceLayoutMenu.test.tsx > the spatial implementation switch > keeps the column drag overlay visually shaped like the source card
+src/components/workspace/WorkspaceLayoutMenu.test.tsx > the spatial implementation switch > keeps the outline and Floating list in the scroll body above a fixed footer
+src/components/workspace/WorkspaceLayoutMenu.test.tsx > the spatial implementation switch > lets a floating panel drag back into a docked stack
+src/components/workspace/WorkspaceLayoutMenu.test.tsx > the spatial implementation switch > lets a panel split into the explicit New left column target
+src/components/workspace/WorkspaceLayoutMenu.test.tsx > the spatial implementation switch > lets a panel split into the explicit New right column target
+src/components/workspace/WorkspaceLayoutMenu.test.tsx > the spatial implementation switch > moves a whole column card across the Preview boundary
+src/components/workspace/WorkspaceLayoutMenu.test.tsx > the spatial implementation switch > moves a whole column card from Right back to Left
+src/components/workspace/WorkspaceLayoutMenu.test.tsx > the spatial implementation switch > moves a whole column to the bottom of the other side via its new-column target
+src/components/workspace/WorkspaceLayoutMenu.test.tsx > the spatial implementation switch > renders a vertical outline without empty floating-only source shells
+src/components/workspace/WorkspaceLayoutMenu.test.tsx > the spatial implementation switch > reorders whole column cards within the same side
+src/components/workspace/WorkspaceLayoutMenu.test.tsx > the spatial implementation switch > shows a real stack and exposes named non-drag controls for it
+src/components/workspace/WorkspaceLayoutMenu.test.tsx > the spatial implementation switch > stacks panels when one panel is dropped before another
+src/components/workspace/WorkspaceLayoutMenu.test.tsx > the spatial implementation switch > starts a whole-column drag from the card header surface
+src/contexts/PanelDockContext.test.tsx > persistence and presets > promotes the visible project layout when entering global scope and restores it
+src/contexts/PanelDockContext.test.tsx > persistence and presets > save-as-default and reset keep the project following the saved default
+src/contexts/PanelDockContext.test.tsx > persistence and presets > switches projects without exposing the prior structure
+src/contexts/PanelDockContext.test.tsx > persistence and presets > writes global mutations to the shared default and shares them with other projects
+src/contexts/PanelDockContext.test.tsx > structural moves > changes adjacent weights without changing the other columns
+src/contexts/PanelDockContext.test.tsx > structural moves > moves a member to a singleton column and floats reversibly
+src/contexts/PanelDockContext.test.tsx > structural moves > preserves singleton column widths through the legacy order projection
+src/contexts/PanelDockContext.test.tsx > structural moves > writes stack and column changes immediately
+src/hooks/usePreviewCapture.test.tsx > usePreviewCapture when the preview goes away mid-capture > crops normally when the preview stays mounted
+src/hooks/usePreviewCapture.test.tsx > usePreviewCapture when the preview goes away mid-capture > returns null instead of throwing when the preview unmounts mid-region-capture
+src/hooks/usePreviewCapture.test.tsx > usePreviewCapture when the preview goes away mid-capture > returns null instead of throwing when the preview unmounts mid-viewport-capture
+src/lib/errors.test.ts > isRecognizedGitFailure — trusts the backend flag and switch_branch wordings > recognizes switch_branch's old-Git and unresolved-merge messages (issue #859)

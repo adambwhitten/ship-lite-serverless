@@ -1,0 +1,657 @@
+/* Global base rules. Token declarations live in the ordered token files imported by index.css. */
+
+/* Reusable panel heading with lighter inline context, e.g. "Agent  Codex".
+   Containers own their surface, border, and padding; this utility owns only
+   the paired text layout and typography. */
+.panel-heading-pair {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-xs);
+  min-width: 0;
+}
+
+.panel-heading-pair-title,
+.panel-heading-pair-meta {
+  font-size: var(--font-size-h4);
+  line-height: 1.25;
+}
+
+.panel-heading-pair-title {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.panel-heading-pair-meta {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* OverlayScrollbars dark theme */
+.os-theme-shipstudio.os-scrollbar {
+  --os-size: 8px;
+  --os-padding-perpendicular: 2px;
+  --os-padding-axis: 2px;
+  --os-track-border-radius: 4px;
+  --os-handle-border-radius: 4px;
+}
+
+.os-theme-shipstudio.os-scrollbar .os-scrollbar-track {
+  background: transparent;
+}
+
+.os-theme-shipstudio.os-scrollbar .os-scrollbar-handle {
+  background: var(--border-default);
+  transition: background-color 0.2s ease;
+}
+
+.os-theme-shipstudio.os-scrollbar .os-scrollbar-handle:hover {
+  background: var(--text-muted);
+}
+
+.os-theme-shipstudio.os-scrollbar .os-scrollbar-handle:active {
+  background: var(--text-secondary);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+}
+
+html {
+  background: var(--surface-app);
+}
+
+/* Form controls don't inherit the page font by default, so a bare input or
+   button would render in the engine's own UI font. Zero specificity, so any
+   component that sets a font still wins. */
+:where(input, textarea, select, button) {
+  font-family: inherit;
+}
+
+body {
+  font-family: var(--font-ui);
+  font-size: var(--font-size-body-sm);
+  line-height: var(--line-height-default);
+  background: var(--surface-app);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  /* Chrome is furniture, not text. A desktop app's section headers, nav
+     labels, tabs, badges and counts should never highlight blue when a drag
+     starts on them — this is the app-wide default, and everything the user
+     may legitimately want to copy opts back in below. Adding
+     `user-select: none` per component was how "WORKTREES" ended up
+     selectable in the first place. */
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* ── Selectable content ───────────────────────────────────────────────────
+   The opt-in half of the rule above. Anything a user has a real reason to
+   copy — terminal and server output, code, diffs, error text, env values,
+   URLs, long-form copy in modals — must stay selectable. Add new content
+   regions here (or give the element `.selectable`) rather than flipping the
+   default back on. xterm is deliberately absent: it implements its own
+   selection model and sets its own `user-select`. */
+input,
+textarea,
+select,
+[contenteditable=''],
+[contenteditable='true'],
+pre,
+code,
+.selectable {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* Failure text is the single most copy-worthy thing in the app (users paste it
+   into an agent or a bug report), and it is spread across dozens of
+   feature-local `*-error` classes — match them all rather than chasing each. */
+[class*='-error'] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.code-viewer-editor,
+.code-file-editor,
+.dev-server-logs-terminal,
+.diff-body,
+.conflict-content,
+.changelog-items,
+.help-modal-body,
+.toast-message {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* Themed scrollbars everywhere. Without a global default, WebKit paints the
+   classic system scrollbar (a fat light bar on our dark UI) on any unstyled
+   scroll container whenever macOS is set to always show scroll bars — which
+   it is automatically for anyone using a mouse. Feature-scoped
+   ::-webkit-scrollbar rules override this where they exist. */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-default);
+  border-radius: 999px; /* css-ok: pill thumb */
+  border: 2px solid transparent; /* css-ok: inset gutter */
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Compact mode wrapper - transparent background to show rounded corners */
+body.compact-mode-active {
+  background: transparent;
+}
+
+body.compact-mode-active html {
+  background: transparent;
+}
+
+/* App Container */
+.app {
+  height: 100%;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.app.loading {
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  /* Generous space between the logo and the boot loader. */
+  gap: var(--space-32);
+}
+
+.app-logo {
+  height: 48px;
+  width: auto;
+}
+
+.app.loading .boot-progress {
+  width: var(--size-boot-progress);
+  max-width: calc(100vw - var(--spacing-2xl));
+}
+
+/* Boot watchdog — replaces the loading progress bar when the app is still stuck
+   on the loading view after BOOT_WATCHDOG_MS (see BootLoadingScreen.tsx). */
+.boot-watchdog {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-lg);
+  max-width: 420px;
+  padding: 0 var(--spacing-lg);
+  text-align: center;
+}
+
+.boot-watchdog p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--font-size-body-lg);
+  line-height: 1.5;
+}
+
+.boot-watchdog .boot-watchdog-hint {
+  color: var(--text-muted);
+  font-size: var(--font-size-body-sm);
+}
+
+/* Spinner */
+/* Shared keyframes — keyframe names are GLOBAL in CSS. Define shared ones
+   here only; a feature-file duplicate silently overrides every consumer
+   app-wide depending on import order. */
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Toolbar icon buttons (header actions row) */
+.toolbar-icon-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--button-gap);
+  padding: 0 var(--button-padding);
+  height: var(--button-height);
+  min-height: var(--button-height);
+  background: var(--button-surface-default);
+  border: var(--stroke-1) solid var(--button-border-solid);
+  border-radius: var(--button-radius);
+  color: var(--button-text-default);
+  font-family: var(--font-ui);
+  font-size: var(--button-font-size);
+  line-height: var(--line-height-default);
+  font-weight: var(--button-font-weight);
+  cursor: pointer;
+  box-shadow: var(--button-shadow);
+  white-space: nowrap;
+  transition:
+    background-color var(--transition),
+    color var(--transition),
+    border-color var(--transition),
+    opacity var(--transition),
+    transform var(--transition);
+}
+
+.toolbar-icon-btn:hover:not(:disabled) {
+  background: var(--button-surface-hover);
+  color: var(--button-text-hover);
+  border-color: var(--button-border-solid);
+}
+
+.toolbar-icon-btn:disabled {
+  opacity: var(--button-disabled-opacity);
+  cursor: not-allowed;
+}
+
+.toolbar-icon-btn:active:not(:disabled) {
+  transform: scale(var(--button-active-scale));
+}
+
+.toolbar-icon-btn svg {
+  color: var(--text-muted);
+}
+
+.toolbar-icon-btn:hover:not(:disabled) svg {
+  color: var(--text-secondary);
+}
+
+/* Open/pressed state — e.g. when a dropdown trigger has its menu open.
+   Mirrors the hover state so the button reads as "engaged" without
+   introducing a separate color accent. */
+.toolbar-icon-btn.is-open,
+.toolbar-icon-btn.is-open:hover {
+  background: var(--surface-selected);
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.toolbar-icon-btn.is-open svg {
+  color: var(--text-secondary);
+}
+
+/* Toggle pill button — label + iOS-style switch pill on the right.
+   Use for boolean feature toggles (Inspect, Split, etc.). Pair the
+   button with a child `.toggle-pill-switch` span that gets `.is-on`
+   when the feature is active. */
+.toggle-pill-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  height: var(--button-height);
+  min-height: var(--button-height);
+  padding: 0 var(--button-padding);
+  background: var(--button-surface-default);
+  border: var(--stroke-1) solid var(--button-border-solid);
+  border-radius: var(--button-radius);
+  color: var(--button-text-default);
+  font-family: var(--font-ui);
+  font-size: var(--button-font-size);
+  line-height: var(--line-height-default);
+  font-weight: var(--button-font-weight);
+  cursor: pointer;
+  box-shadow: var(--button-shadow);
+  white-space: nowrap;
+  transition:
+    background-color var(--transition),
+    color var(--transition),
+    border-color var(--transition),
+    opacity var(--transition),
+    transform var(--transition);
+}
+
+.toggle-pill-btn:hover {
+  background: var(--button-surface-hover);
+  color: var(--text-primary);
+}
+
+.toggle-pill-btn:disabled {
+  opacity: var(--button-disabled-opacity);
+  cursor: not-allowed;
+}
+
+.toggle-pill-btn:active:not(:disabled) {
+  transform: scale(var(--button-active-scale));
+}
+
+.toggle-pill-switch {
+  position: relative;
+  display: inline-block;
+  width: 22px;
+  height: 12px;
+  margin-left: 2px;
+  background: var(--surface-app);
+  border: 1px solid var(--border-default);
+  border-radius: 999px;
+  transition:
+    background var(--transition),
+    border-color var(--transition);
+}
+
+.toggle-pill-switch::after {
+  content: '';
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  width: 8px;
+  height: 8px;
+  background: var(--text-muted);
+  border-radius: 50%;
+  transition:
+    transform var(--transition),
+    background var(--transition);
+}
+
+.toggle-pill-switch.is-on {
+  background: var(--accent-active);
+  border-color: var(--accent-active);
+}
+
+.toggle-pill-switch.is-on::after {
+  transform: translateX(10px);
+  background: var(--text-on-accent);
+}
+
+/* Rotate the chevron 180° when its parent dropdown is open. */
+.toolbar-icon-btn .chevron-flipped,
+.button .chevron-flipped {
+  transform: rotate(180deg);
+  transition: transform var(--transition);
+}
+
+/* ===== Primitive: Button ===== */
+.button {
+  appearance: none;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--button-gap);
+  height: var(--button-height);
+  min-height: var(--button-height);
+  padding: 0 var(--button-padding);
+  border-radius: var(--button-radius);
+  border: var(--stroke-1) solid transparent;
+  font-family: var(--font-ui);
+  font-size: var(--button-font-size);
+  line-height: var(--line-height-default);
+  font-weight: var(--button-font-weight);
+  cursor: pointer;
+  transition:
+    background-color var(--transition),
+    color var(--transition),
+    border-color var(--transition),
+    opacity var(--transition),
+    transform var(--transition);
+  box-shadow: var(--button-shadow);
+  white-space: nowrap;
+}
+
+.button__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 var(--size-icon-button);
+  width: var(--size-icon-button);
+  height: var(--size-icon-button);
+}
+.button__icon > svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* Icon-only buttons own their hit area, but the icon should keep the size it
+ * was authored with. The generic icon wrapper is intentionally 16px for
+ * labelled buttons; applying that size to IconButton SVGs makes small controls
+ * such as the workspace-sidebar close action appear oversized. */
+.button--icon-only .button__icon {
+  flex: 0 0 auto;
+  width: auto;
+  height: auto;
+}
+
+.button--icon-only .button__icon > svg {
+  width: auto;
+  height: auto;
+}
+
+.button:disabled {
+  opacity: var(--button-disabled-opacity);
+  cursor: not-allowed;
+}
+
+.button:active:not(:disabled) {
+  transform: scale(var(--button-active-scale));
+}
+
+.button:focus-visible,
+.toolbar-icon-btn:focus-visible {
+  outline: var(--stroke-2) solid var(--accent-focus);
+  outline-offset: -1px;
+}
+
+.button--default {
+  background: var(--button-surface-default);
+  color: var(--button-text-default);
+  border-color: var(--button-border-solid);
+}
+
+.button--default:hover:not(:disabled) {
+  background: var(--button-surface-hover);
+  color: var(--button-text-hover);
+  border-color: var(--button-border-solid);
+}
+
+.button--primary {
+  background: linear-gradient(0deg, var(--button-primary-start), var(--button-primary-mid));
+  color: var(--text-on-accent);
+  border-color: transparent;
+}
+.button--primary:hover:not(:disabled) {
+  background: linear-gradient(0deg, var(--button-primary-mid), var(--button-primary-end));
+  border-color: transparent;
+}
+
+/* One soft button style: secondary and danger are fills, never outlines. */
+.button--secondary {
+  background: var(--button-surface-default);
+  color: var(--button-text-default);
+  border-color: transparent;
+}
+.button--secondary:hover:not(:disabled) {
+  background: var(--button-surface-hover);
+  color: var(--button-text-hover);
+  border-color: transparent;
+}
+
+.button--danger {
+  background: rgba(var(--accent-error-light-rgb), 0.12);
+  color: var(--accent-error-light);
+  border-color: transparent;
+}
+
+.button--danger:hover:not(:disabled) {
+  background: rgba(var(--accent-error-light-rgb), 0.2);
+}
+
+.button--ghost {
+  background: transparent;
+  color: var(--button-text-default);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.button--ghost:hover:not(:disabled) {
+  background: var(--button-surface-hover);
+  color: var(--button-text-hover);
+}
+
+.button--warning {
+  background: var(--button-warning-surface);
+  color: var(--button-warning-text);
+  border-color: transparent;
+}
+
+.button--warning:hover:not(:disabled) {
+  background: var(--button-warning-surface);
+  color: var(--button-warning-text);
+  border-color: var(--accent-warning);
+}
+
+.button--variable {
+  background: var(--button-variable-surface);
+  color: var(--text-primary);
+  border-color: transparent;
+}
+
+.button--variable:hover:not(:disabled) {
+  background: var(--button-variable-hover);
+  color: var(--text-inverse);
+}
+
+.button--default:is([aria-pressed='true'], [aria-expanded='true'], [data-selected='true']),
+.button--secondary:is([aria-pressed='true'], [aria-expanded='true'], [data-selected='true']),
+.button--ghost:is([aria-pressed='true'], [aria-expanded='true'], [data-selected='true']) {
+  background: var(--button-surface-pressed);
+  color: var(--button-text-hover);
+}
+
+.button--default:is([aria-pressed='true'], [aria-expanded='true'], [data-selected='true']) {
+  border-color: var(--button-border-solid);
+}
+
+.button--secondary:is([aria-pressed='true'], [aria-expanded='true'], [data-selected='true']) {
+  border-color: transparent;
+}
+
+.button--ghost:is([aria-pressed='true'], [aria-expanded='true'], [data-selected='true']) {
+  border-color: transparent;
+}
+
+.button--size-compact {
+  height: var(--control-height-compact);
+  min-height: var(--control-height-compact);
+  gap: var(--space-04);
+  padding: 0 var(--space-06);
+  font-size: var(--font-size-button);
+}
+
+.button--size-compact.button--has-icon:not(.button--icon-only) {
+  height: auto;
+  padding: var(--space-06);
+}
+
+.button--size-medium {
+  height: var(--size-control-medium);
+  min-height: var(--size-control-medium);
+  font-size: var(--font-size-button);
+}
+
+.button--size-large {
+  height: var(--control-height-large);
+  min-height: var(--control-height-large);
+  gap: var(--space-08);
+  padding: 0 var(--space-12);
+  font-size: var(--font-size-button-large);
+}
+
+.button--fill,
+.button--block {
+  width: 100%;
+}
+
+.button--hug {
+  width: fit-content;
+}
+
+.button--icon-only {
+  width: var(--button-height);
+  min-width: var(--button-height);
+  padding: 0;
+}
+
+.button--icon-only.button--size-compact {
+  width: var(--button-height-compact);
+  min-width: var(--button-height-compact);
+  height: var(--button-height-compact);
+}
+
+.button--icon-only.button--size-large {
+  width: var(--control-height-large);
+  min-width: var(--control-height-large);
+}
+
+.button-group--split {
+  display: inline-flex;
+}
+
+.button-group--split > .button {
+  border-radius: 0;
+}
+
+.button-group--split > .button:first-child {
+  border-radius: var(--button-radius) 0 0 var(--button-radius);
+}
+
+.button-group--split > .button:last-child {
+  border-radius: 0 var(--button-radius) var(--button-radius) 0;
+  border-left-color: var(--border-default);
+}
+
+/* Shared loading placeholder animation. Feature-specific skeletons reuse
+   this global keyframe; keep the name unique because keyframes are global. */
+@keyframes skeleton-pulse {
+  0%,
+  100% {
+    opacity: 0.4;
+  }
+  50% {
+    opacity: 0.7;
+  }
+}

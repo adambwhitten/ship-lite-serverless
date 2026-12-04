@@ -1,0 +1,258 @@
+/* Ship Lite design tokens */
+/* Core primitives: literal palette, scales, type ingredients, and effect ingredients. */
+
+/*
+ * ============================================================================
+ * THEME — this is the file to edit to re-skin the app.
+ * ============================================================================
+ * Palette: neutral greys sampled from the ChatGPT desktop app (dark) and
+ * Claude's warm paper palette (light), with Apple system colours for status. Fonts: San Francisco via the
+ * system font keywords, which give SF Pro with automatic Text/Display optical
+ * sizing and Apple's own tracking, SF Mono for code, SF Pro Rounded on request.
+ *
+ * Semantic roles (what a color *means*: app background, primary text, accent)
+ * live in tokens-semantic.css and point at these values. Change a value here
+ * to change it everywhere; change a role mapping there to re-assign it.
+ * See docs/MY-THEME.md.
+ * ============================================================================
+ */
+
+:root {
+  /* ---- Apple system colors (dark appearance) ---- */
+  --color-system-blue: #0a84ff;
+  --color-system-green: #30d158;
+  --color-system-indigo: #5e5ce6;
+  --color-system-orange: #ff9f0a;
+  --color-system-pink: #ff375f;
+  --color-system-purple: #bf5af2;
+  --color-system-red: #ff453a;
+  --color-system-teal: #40c8e0;
+  --color-system-cyan: #64d2ff;
+  --color-system-mint: #66d4cf;
+  --color-system-yellow: #ffd60a;
+  --color-system-brown: #ac8e68;
+  --color-system-gray: #98989d;
+
+  /* Label opacities (NSColor.labelColor family): text sits on any surface. */
+  --color-label: rgba(255, 255, 255, 0.92);
+  --color-label-secondary: rgba(255, 255, 255, 0.66);
+  --color-label-tertiary: rgba(255, 255, 255, 0.45);
+  --color-label-quaternary: rgba(255, 255, 255, 0.28);
+
+  /* Separators (NSColor.separatorColor family). */
+  --color-separator: rgba(255, 255, 255, 0.1);
+  --color-separator-subtle: rgba(255, 255, 255, 0.06);
+  --color-separator-strong: rgba(255, 255, 255, 0.14);
+
+  /* ---- Monochrome accent + tints (theme-dependent; see light block below) ---- */
+  --color-accent: #ececec;
+  --color-accent-hover: #ffffff;
+  --color-accent-rgb: 236, 236, 236;
+  --color-on-accent: #181818;
+  --color-tint-subtle: rgba(255, 255, 255, 0.05);
+  --color-tint-strong: rgba(255, 255, 255, 0.09);
+  --color-focus: rgba(255, 255, 255, 0.6);
+  color-scheme: dark;
+
+  /* Selected text background (NSColor.selectedTextBackgroundColor). */
+  --color-selected-text: rgba(255, 255, 255, 0.2);
+
+  --color-white: #ffffff;
+  --color-white-o15: rgba(255, 255, 255, 0.15);
+
+  --color-black: #000000;
+  --color-black-o15: rgba(0, 0, 0, 0.15);
+  --color-black-o38: rgba(0, 0, 0, 0.38);
+  --color-black-o75: rgba(0, 0, 0, 0.75);
+
+  --color-gray-950: #181818;
+  --color-gray-900: #222222;
+  --color-gray-850: #2d2d2d;
+  --color-gray-800: #333333;
+  --color-gray-750: #3d3d3d;
+  --color-gray-700: #4a4a4a;
+  --color-gray-600: #6e6e6e;
+  --color-gray-500: #8f8f8f;
+  --color-gray-400: #afafaf;
+  --color-gray-300: #c4c4c4;
+  --color-gray-200: #ececec;
+  --color-gray-100: #f9f9f9;
+
+  --color-green-800: #248a3d;
+  --color-green-700: #28b04a;
+  --color-green-600: #2ec254;
+  --color-green-500: var(--color-system-green);
+  --color-green-400: var(--color-system-mint);
+  --color-green-300: #a6f0b9;
+
+  --color-blue-700: #0064d2;
+  --color-blue-600: #0077ed;
+  --color-blue-500: var(--color-system-blue);
+  --color-blue-400: #64b5ff;
+  --color-blue-500-o40: color-mix(in srgb, var(--color-blue-500) 40%, transparent);
+  --color-blue-500-o15: color-mix(in srgb, var(--color-blue-500) 15%, transparent);
+
+  --color-purple-700: #9a40d0;
+  --color-purple-600: #af4fe6;
+  --color-purple-500: var(--color-system-purple);
+  --color-purple-400: #da8fff;
+  --color-purple-300: #e5b8ff;
+  --color-purple-500-o40: color-mix(in srgb, var(--color-purple-500) 40%, transparent);
+  --color-purple-500-o15: color-mix(in srgb, var(--color-purple-500) 15%, transparent);
+
+  --color-pink-600: #e0304f;
+  --color-pink-500: var(--color-system-pink);
+  --color-pink-400: #ff6482;
+
+  --color-orange-400: #ffb340;
+  --color-orange-500: var(--color-system-yellow);
+  --color-orange-600: var(--color-system-orange);
+
+  --color-red-500: #ff5f57;
+  --color-red-400: #ff6961;
+  --color-red-error: var(--color-system-red);
+  --color-red-error-light: #ff6961;
+  --color-red-error-deep: #d70015;
+
+  --color-green-tag: var(--color-system-mint);
+
+  --color-swatch-blue: var(--color-system-blue);
+  --color-swatch-green: var(--color-system-green);
+  --color-swatch-yellow: var(--color-system-yellow);
+  --color-swatch-red: var(--color-system-red);
+  --color-swatch-sky: var(--color-system-cyan);
+  --color-swatch-purple: var(--color-system-purple);
+  --color-swatch-indigo: var(--color-system-indigo);
+  --color-swatch-pink: var(--color-system-pink);
+
+  --space-01: 1px;
+  --space-02: 2px;
+  --space-04: 4px;
+  --space-06: 6px;
+  --space-08: 8px;
+  --space-09: 9px;
+  --space-10: 10px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-24: 24px;
+  --space-32: 32px;
+
+  --stroke-1: 1px;
+  --stroke-2: 2px;
+  --stroke-hairline: 0.5px;
+
+  --radius-2: 2px;
+  --radius-4: 4px;
+  --radius-6: 6px;
+  --radius-8: 8px;
+  --radius-10: 10px;
+  --radius-12: 12px;
+  --radius-999: 999px;
+
+  /* ---- Fonts ----
+     San Francisco is not a web font: these keywords ask macOS for its own
+     system faces, so they stay current with the OS and never ship in the app. */
+  --font-family-sf: -apple-system, BlinkMacSystemFont, system-ui, 'Helvetica Neue', sans-serif;
+  --font-family-sf-rounded: ui-rounded, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-family-sf-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, monospace;
+  /* Terminal: SF Mono first; the bundled Nerd Font only fills in prompt/icon glyphs. */
+  --font-family-terminal: ui-monospace, 'SF Mono', 'JetBrainsMono NF', Menlo, monospace;
+  --font-family-nerd-mono: 'JetBrainsMono NF', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  --font-size-07: 7px;
+  --font-size-10: 10px;
+  --font-size-11: 11px;
+  --font-size-12: 12px;
+  --font-size-13: 13px;
+  --font-size-14: 14px;
+  --font-size-15: 15px;
+  --font-size-16: 16px;
+  --font-size-17: 17px;
+  --font-size-18: 18px;
+  --font-size-22: 22px;
+  --font-size-24: 24px;
+  --font-size-28: 28px;
+  --font-size-40: 40px;
+
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  --line-height-default: 1;
+  --line-height-medium: 1.3;
+  --line-height-relaxed: 1.4;
+  --line-height-loose: 1.6;
+
+  --tracking-code: 0;
+  --tracking-04: 0;
+  --tracking-display: -0.4px;
+
+  --duration-fast: 100ms;
+  --duration-standard: 150ms;
+  --duration-sortable-settle: 250ms;
+  --duration-slow: 300ms;
+  --duration-loader-fast: 900ms;
+  --duration-loader-tight: 1050ms;
+  --duration-loader-standard: 1200ms;
+  --duration-loader-decay: 1350ms;
+  --duration-loader-isolated: 1800ms;
+  --ease-standard: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --ease-icon-swap: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/*
+ * ============================================================================
+ * LIGHT THEME — warm paper, near-black ink (Claude's light palette, minus the
+ * orange). Applied with <html data-theme="light"> (see src/lib/theme.ts).
+ * Only core values change; every semantic role follows automatically.
+ * ============================================================================
+ */
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --color-system-blue: #007aff;
+  --color-system-green: #248a3d;
+  --color-system-indigo: #5856d6;
+  --color-system-orange: #c93400;
+  --color-system-pink: #d30f45;
+  --color-system-purple: #8944ab;
+  --color-system-red: #d70015;
+  --color-system-teal: #0071a4;
+  --color-system-cyan: #0071a4;
+  --color-system-mint: #0c817b;
+  --color-system-yellow: #a05a00;
+  --color-system-brown: #7f6545;
+  --color-system-gray: #6e6e73;
+
+  --color-label: rgba(20, 20, 19, 0.92);
+  --color-label-secondary: rgba(20, 20, 19, 0.62);
+  --color-label-tertiary: rgba(20, 20, 19, 0.44);
+  --color-label-quaternary: rgba(20, 20, 19, 0.28);
+  --color-separator: rgba(20, 20, 19, 0.1);
+  --color-separator-subtle: rgba(20, 20, 19, 0.06);
+  --color-separator-strong: rgba(20, 20, 19, 0.16);
+  --color-selected-text: rgba(20, 20, 19, 0.14);
+
+  --color-accent: #141413;
+  --color-accent-hover: #000000;
+  --color-accent-rgb: 20, 20, 19;
+  --color-on-accent: #faf9f5;
+  --color-tint-subtle: rgba(20, 20, 19, 0.045);
+  --color-tint-strong: rgba(20, 20, 19, 0.08);
+  --color-focus: rgba(20, 20, 19, 0.55);
+  --color-white-o15: rgba(255, 255, 255, 0.6);
+
+  --color-gray-950: #ffffff;
+  --color-gray-900: #f5f4f0;
+  --color-gray-850: #efeee9;
+  --color-gray-800: #e9e8e2;
+  --color-gray-750: #e2e1da;
+  --color-gray-700: #c9c8c0;
+  --color-gray-600: #87867f;
+  --color-gray-500: #73726c;
+  --color-gray-400: #5e5d58;
+  --color-gray-300: #3d3d3a;
+  --color-gray-200: #262624;
+  --color-gray-100: #141413;
+}

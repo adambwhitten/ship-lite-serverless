@@ -1,0 +1,125 @@
+/* Ship Lite brand surfaces: the mark pattern and the splash screen. */
+
+:root {
+  --brand-pattern-bg: #181818;
+  --brand-pattern-piece: #1f1f1f;
+  --brand-mark: #ececec;
+  --brand-mark-shadow: rgba(0, 0, 0, 0.6);
+}
+
+:root[data-theme='light'] {
+  --brand-pattern-bg: #faf9f5;
+  --brand-pattern-piece: #f0eee6;
+  --brand-mark: #141413;
+  --brand-mark-shadow: rgba(20, 20, 19, 0.12);
+}
+
+.brand-pattern {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.brand-pattern__bg {
+  fill: var(--brand-pattern-bg);
+}
+
+.brand-pattern__pieces {
+  fill: var(--brand-pattern-piece);
+  stroke: var(--brand-pattern-piece);
+  stroke-width: 18;
+  stroke-linejoin: round;
+}
+
+/* The flag's corners are drawn into its path, so it needs no rounding stroke. */
+.brand-pattern.is-tile .brand-pattern__pieces {
+  stroke: none;
+}
+
+/* Drift exactly one lattice step (110, -20) × scale, so the loop is seamless. */
+.brand-pattern.is-animated .brand-pattern__pieces {
+  animation: brand-pattern-drift 18s linear infinite;
+}
+
+@keyframes brand-pattern-drift {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(-286px, 52px);
+  }
+}
+
+/* The checkered flag rises instead: exactly two rows per loop (the distance
+   is set on the element by BrandPattern), so the repeat is seamless. */
+.brand-pattern.is-tile.is-animated .brand-pattern__pieces {
+  animation: brand-pattern-rise 9s linear infinite;
+}
+
+@keyframes brand-pattern-rise {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(var(--brand-pattern-rise));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-pattern.is-animated .brand-pattern__pieces {
+    animation: none;
+  }
+}
+
+/* ---- Splash ---- */
+.app.loading.splash {
+  position: relative;
+  overflow: hidden;
+  background: var(--brand-pattern-bg);
+}
+
+.splash-pattern {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Fade the pattern out behind the mark so the S sits on clean black. */
+.splash-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 38% 42% at 50% 46%,
+    var(--brand-pattern-bg) 0%,
+    color-mix(in srgb, var(--brand-pattern-bg) 82%, transparent) 45%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+.splash-mark {
+  position: relative;
+  color: var(--brand-mark);
+  filter: drop-shadow(0 12px 40px var(--brand-mark-shadow));
+}
+
+.app.loading.splash .boot-progress,
+.app.loading.splash .boot-watchdog {
+  position: relative;
+}
+
+/* ---- Logo lockup ---- */
+.ship-lite-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  color: var(--text-primary);
+}
+
+.ship-lite-logo__word {
+  font-family: var(--font-ui);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.02em;
+  line-height: 1;
+}

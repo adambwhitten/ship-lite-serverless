@@ -1,0 +1,53 @@
+/* Primitive: FlagLoader
+   The Ship Lite mark waving like a flag: each column of blocks lifts and dips
+   a beat after the one to its left, and dims slightly at the bottom of the
+   wave, so the ripple reads even at sidebar size. */
+.flag-loader {
+  display: inline-block;
+  flex: none;
+  overflow: visible;
+  vertical-align: middle;
+}
+
+.flag-loader-block {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: flag-loader-wave var(--duration-loader-standard) ease-in-out infinite;
+}
+
+/* A quarter beat behind the left column, so the ripple runs left to right. */
+.flag-loader-block.is-col-1 {
+  animation-delay: calc(var(--duration-loader-standard) * -0.75);
+}
+
+@keyframes flag-loader-wave {
+  0%,
+  100% {
+    transform: translateY(0) skewY(0deg);
+    opacity: 1;
+  }
+  25% {
+    transform: translateY(-9%) skewY(-6deg);
+    opacity: 1;
+  }
+  75% {
+    transform: translateY(9%) skewY(6deg);
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flag-loader-block {
+    animation: flag-loader-breathe var(--duration-loader-isolated) ease-in-out infinite;
+  }
+
+  .flag-loader-block.is-col-1 {
+    animation-delay: 0s;
+  }
+
+  @keyframes flag-loader-breathe {
+    50% {
+      opacity: 0.5;
+    }
+  }
+}

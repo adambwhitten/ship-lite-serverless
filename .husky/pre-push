@@ -1,0 +1,4 @@
+# Ship Lite's full check before pushing: every test on Node 22, ignoring the
+# known failures in scripts/known-test-failures.txt, plus types and Rust.
+export PATH="/opt/homebrew/opt/node@22/bin:$HOME/.cargo/bin:$PATH"
+bash scripts/check-fast.sh --all

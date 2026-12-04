@@ -1,0 +1,240 @@
+/* Workspace columns — Cursor-style top strip.
+ *
+ * There is no full-width titlebar. Each column's 46px header is the top of
+ * the window; they share one height so together they read as one strip,
+ * broken only by the column dividers. The rail's top row clears the macOS
+ * traffic lights (centred natively in a 46pt band — see window.rs). */
+
+:root {
+  --column-header-height: calc(var(--control-height-standard) + (var(--space-08) * 2));
+  --pane-card-inset: var(--space-08);
+}
+
+/* ---- Rail top row (project screen; Home already has these rules) ---- */
+.app.workspace .workspace-sidebar-top-row.rail-top-row {
+  height: var(--column-header-height);
+  min-height: var(--column-header-height);
+  gap: var(--space-02);
+  padding: 0 var(--space-08) 0
+    calc(
+      var(--space-32) + var(--space-32) + var(--spacing-md) + var(--button-gap) + var(--space-08)
+    );
+  border-bottom: none;
+  cursor: default;
+}
+
+.rail-top-row :is(.workspace-sidebar-toggle, .workspace-sidebar-search) {
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--text-secondary);
+}
+
+/* The old titlebar seam lines are gone with the titlebar. */
+.app.workspace:not(.workspace-home) .workspace-sidebar::before {
+  display: none;
+}
+
+/* ---- Column header ---- */
+.column-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-08);
+  height: var(--column-header-height);
+  min-height: var(--column-header-height);
+  padding: 0 var(--space-08) 0 var(--space-16);
+  flex-shrink: 0;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
+}
+
+.column-header__main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-08);
+  min-width: 0;
+}
+
+.column-header__title {
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.column-header__meta {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--font-size-13);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.column-header__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-02);
+  flex-shrink: 0;
+}
+
+.column-header__actions .button {
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--text-secondary);
+}
+
+.column-header__actions .button:hover {
+  color: var(--text-primary);
+}
+
+/* ◨ — a right-hand panel, so mirror the sidebar glyph. */
+.column-header__focus svg {
+  transform: scaleX(-1);
+}
+
+/* ---- Agent column ---- */
+.agent-column-header {
+  background: var(--surface-app);
+}
+
+/* ---- Right pane: tabs on the window background, content in a card ---- */
+.preview-pane {
+  background: var(--surface-panel);
+}
+
+.right-pane-header {
+  padding-left: var(--space-08);
+  background: var(--surface-panel);
+}
+
+.pane-segments {
+  display: flex;
+  align-items: center;
+  gap: var(--space-02);
+}
+
+.pane-segment {
+  height: 26px;
+  padding: 0 var(--space-10);
+  border: none;
+  border-radius: var(--radius-6);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: default;
+  font: inherit;
+  font-size: var(--font-size-13);
+  transition:
+    background-color var(--transition-interaction-fast),
+    color var(--transition-interaction-fast);
+}
+
+.pane-segment:hover {
+  color: var(--text-primary);
+}
+
+.pane-segment.is-active {
+  background: var(--tint-strong);
+  color: var(--text-primary);
+}
+
+.pane-segment:focus-visible {
+  outline: var(--focus-ring-width) solid var(--accent-focus);
+  outline-offset: 0;
+}
+
+.right-pane-body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  margin: 0 var(--pane-card-inset) var(--pane-card-inset);
+  overflow: hidden;
+  border: var(--stroke-1) solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--surface-app);
+}
+
+.right-pane-view {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Hidden tabs stay mounted (no iframe reload, PTYs keep their size). */
+.right-pane-view.is-hidden {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* ---- Git tab ---- */
+.git-tab-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  min-height: 44px;
+  padding: var(--space-06) var(--space-08) var(--space-06) var(--space-10);
+  border-bottom: var(--stroke-1) solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.pane-subtabs {
+  display: flex;
+  gap: var(--space-02);
+}
+
+.pane-subtab {
+  height: 24px;
+  padding: 0 var(--space-08);
+  border: none;
+  border-radius: var(--radius-6);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: default;
+  font: inherit;
+  font-size: var(--font-size-12);
+}
+
+.pane-subtab:hover {
+  color: var(--text-primary);
+}
+
+.pane-subtab.is-active {
+  background: var(--tint-strong);
+  color: var(--text-primary);
+}
+
+.git-tab-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-06);
+  min-width: 0;
+}
+
+/* ---- ··· menu ---- */
+.right-pane-menu {
+  min-width: 220px;
+}
+
+.pane-menu-check {
+  margin-left: auto;
+  color: var(--accent-active);
+}
+
+/* These menus are portaled to <body>; lift them above in-page chrome such as
+   the preview toolbar (--z-preview-toolbar) and docked panel surfaces. */
+.ss-dropdown__menu:is(.right-pane-menu, .rail-menu, .rail-workspace-menu) {
+  z-index: var(--z-workspace-header);
+}

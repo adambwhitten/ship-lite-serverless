@@ -1,0 +1,51 @@
+/* Brief popup: reuses the Context panel's frame (context.css) and adds rows. */
+
+.project-brief-text {
+  margin: 0;
+  padding: var(--spacing-xs) var(--spacing-sm);
+  color: var(--text-primary);
+  font-size: var(--font-size-13);
+  line-height: var(--line-height-help);
+  white-space: pre-wrap;
+}
+
+.project-brief-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  padding: var(--spacing-xs) var(--spacing-sm);
+  color: var(--text-primary);
+  font-size: var(--font-size-13);
+}
+
+.project-brief-person {
+  font-weight: var(--font-weight-semibold);
+  text-transform: capitalize;
+}
+
+.project-brief-subhead {
+  margin: 0;
+  padding: var(--spacing-sm) var(--spacing-sm) 0;
+  color: var(--text-muted);
+  font-size: var(--font-size-11);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Now / Setup / People: the tab set fills the popup and each panel scrolls. */
+.project-brief-tabset {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.project-brief-tabs {
+  margin: var(--spacing-md) var(--spacing-xl) 0;
+}
+
+.project-brief-link {
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+  text-align: right;
+}

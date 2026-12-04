@@ -1,0 +1,77 @@
+/* What's New: Ship Lite's release notes, shown in the ChangelogModal.
+   Same language as the other pop-ups: one block per release, a quiet header
+   (version, installed badge, date), a one-line summary, then the list. */
+
+.changelog-modal {
+  width: min(560px, 90vw);
+  max-height: min(720px, 85vh);
+  display: flex;
+  flex-direction: column;
+}
+
+.changelog-modal-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--spacing-xs) var(--spacing-xl) var(--spacing-xl);
+}
+
+.changelog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xl);
+}
+
+.changelog-entry + .changelog-entry {
+  padding-top: var(--spacing-xl);
+  border-top: var(--border-width-default) solid var(--border-subtle);
+}
+
+.changelog-entry-header {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-xs);
+}
+
+.changelog-version {
+  font-size: var(--font-size-body-lg);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.changelog-current-badge {
+  padding: 0 var(--spacing-xs);
+  border-radius: var(--radius-pill);
+  background: var(--tint-subtle);
+  font-size: var(--font-size-badge);
+  color: var(--text-secondary);
+}
+
+.changelog-date {
+  margin-left: auto;
+  font-size: var(--font-size-body-sm);
+  color: var(--text-muted);
+}
+
+.changelog-summary {
+  margin: 0 0 var(--spacing-md);
+  font-size: var(--font-size-body-md);
+  color: var(--text-secondary);
+  line-height: var(--line-height-medium);
+}
+
+.changelog-items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  margin: 0;
+  padding-left: var(--spacing-lg);
+  font-size: var(--font-size-body-md);
+  color: var(--text-secondary);
+  line-height: var(--line-height-medium);
+}
+
+.changelog-items li::marker {
+  color: var(--text-muted);
+}

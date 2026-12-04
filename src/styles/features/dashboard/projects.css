@@ -1,0 +1,459 @@
+/* Dashboard Section Header */
+.dashboard-section-header {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--dashboard-section-gap);
+  margin-bottom: var(--dashboard-section-gap);
+}
+
+.dashboard-section-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  min-width: 0;
+}
+
+.dashboard-section-heading-title {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--spacing-xs);
+  min-width: 0;
+}
+
+.dashboard-section-title {
+  color: var(--text-primary);
+}
+
+.dashboard-section-count {
+  color: var(--text-faint);
+}
+
+/* Workspace indicator beside "All Projects" — click to open the switcher.
+   A compact rounded-rect tag (not a full pill, which stretches into a lozenge). */
+.dashboard-workspace-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  height: 24px;
+  padding: 0 var(--spacing-sm);
+  background: var(--surface-control);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-card);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition:
+    border-color var(--transition),
+    background-color var(--transition),
+    color var(--transition);
+}
+
+.dashboard-workspace-chip:hover {
+  border-color: var(--accent-active);
+  background: var(--surface-control-hover);
+  color: var(--text-primary);
+}
+
+.dashboard-workspace-chip-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-full);
+  flex-shrink: 0;
+}
+
+.dashboard-workspace-chip-name {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dashboard-workspace-chip svg {
+  margin-left: 1px;
+  color: var(--text-muted);
+  opacity: 0.7;
+}
+
+.dashboard-section-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  flex-wrap: wrap;
+}
+
+.dashboard-section-actions-left,
+.dashboard-section-actions-right {
+  display: flex;
+  align-items: center;
+  gap: var(--button-gap);
+  flex-wrap: wrap;
+}
+
+.dashboard-section-actions-right {
+  margin-left: auto;
+}
+
+.dashboard-view-toggle {
+  --tabs-list-padding: var(--space-02);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-04);
+  height: var(--control-height-standard);
+  padding: var(--tabs-list-padding);
+  box-sizing: border-box;
+  background: var(--surface-panel);
+  border: 1px solid var(--border-default);
+  border-radius: calc(var(--radius-4) + var(--tabs-list-padding));
+}
+
+.dashboard-view-toggle.tabs__list--stretch {
+  align-items: stretch;
+}
+
+.dashboard-view-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.dashboard-view-toggle .tabs__tab {
+  height: auto;
+  min-height: 0;
+  align-self: stretch;
+}
+
+.project-bulk-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-lg);
+  padding: var(--spacing-sm) var(--spacing-md);
+  margin-bottom: var(--spacing-sm);
+  background: var(--surface-panel);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-card);
+}
+
+.project-bulk-actions-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  min-width: 0;
+  color: var(--text-secondary);
+  font-size: var(--font-size-body-lg);
+}
+
+.project-bulk-actions-summary strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.project-bulk-actions-summary span {
+  color: var(--accent-warning);
+}
+
+.project-bulk-actions-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--button-gap);
+  flex-shrink: 0;
+}
+
+/* .dashboard-settings-row removed in favor of .dashboard-card + .dashboard-card-row */
+
+/* Sort Dropdown — menu/items come from the Dropdown primitive (ss-dropdown__*);
+   only the trigger button and small scoped menu tweaks live here. */
+.sort-dropdown-btn {
+  flex-shrink: 0;
+}
+
+.dashboard-projects-panel > .project-list-empty {
+  padding: var(--spacing-2xl) var(--spacing-lg);
+  background: transparent;
+  border: none;
+}
+
+/* Keep the selected-option checkmark pushed to the right edge of the menu. */
+.sort-dropdown-menu .ss-dropdown__item span {
+  flex: 1;
+}
+
+/* Project Card Metadata */
+.project-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-size-body-md);
+  color: var(--text-muted);
+  margin-top: 2px;
+  min-width: 0;
+}
+
+.project-card-branch {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+.project-card-branch svg {
+  flex-shrink: 0;
+}
+
+.project-card-branch-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.project-card-changes {
+  color: var(--accent-warning);
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.project-card-worktrees {
+  color: var(--text-muted);
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.project-card-deployment {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-size-body-md);
+  color: var(--text-muted);
+  margin-top: 4px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.project-card-url {
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.project-card-deploy-time {
+  color: var(--text-muted);
+}
+
+.project-card-not-deployed {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+/* Status Dots */
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  flex-shrink: 0;
+}
+
+.status-dot.status-ready {
+  background: var(--accent-success);
+}
+
+.status-dot.status-building {
+  background: var(--accent-warning);
+  animation: pulse 1.5s infinite;
+}
+
+.status-dot.status-error {
+  background: var(--accent-error);
+}
+
+.status-dot.status-queued {
+  background: var(--text-muted);
+}
+
+.status-dot.status-canceled {
+  background: var(--text-muted);
+}
+
+/* A dashboard card that folds away behind its own header.
+   The card surrenders its padding to the header, which must span the full
+   width to read as one hit target; the body takes the padding back. Hover and
+   focus live on the header rather than the card, because the body holds
+   buttons of its own and lighting the whole card on their hover would be a
+   lie about what is clickable. */
+
+.dashboard-disclosure {
+  padding: 0;
+}
+
+.dashboard-disclosure__header {
+  width: 100%;
+  padding: var(--spacing-lg);
+  box-sizing: border-box;
+  margin: 0;
+  background: transparent;
+  border: 0;
+  /* Only the corners the card actually has here. An expanded card's header
+     meets its body, and rounding that seam draws a line across the card. */
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  align-items: center;
+  cursor: pointer;
+  transition: background-color var(--transition);
+}
+
+.dashboard-disclosure:not(.is-expanded) .dashboard-disclosure__header {
+  border-radius: var(--radius-card);
+}
+
+.dashboard-disclosure__body {
+  padding: 0 var(--spacing-lg) var(--spacing-lg);
+}
+
+/* Collapsed, the header IS the card — drop the gap meant for a body. */
+.dashboard-disclosure:not(.is-expanded) .dashboard-card-header {
+  margin-bottom: 0;
+}
+
+.dashboard-disclosure__header:focus-visible {
+  outline: var(--focus-ring-width) solid var(--accent-focus);
+  /* Inset: the header fills the card, so an outset ring would be clipped. */
+  outline-offset: calc(-1 * var(--spacing-xs));
+}
+
+/* Titles keep the stack's ordinary weight. Dimming a card's own heading until
+   you point at it was a quirk of the machine-tools summary bar, and applying
+   it to three cards would have demoted every heading on the dashboard. The
+   chevron alone answers the pointer. */
+
+.dashboard-disclosure .machine-tools-shared-hint {
+  color: var(--text-muted);
+}
+
+/* Machine-tools card: last in the dashboard stack, so no gap below it. */
+.integration-bar {
+  margin-bottom: 0;
+}
+
+/* Block, not inline-flex: an inline-level box sits on a line box, and the
+   line box keeps room for descenders under it — which read as a stray few
+   pixels of padding under the collapsed card and nowhere else. */
+.integration-bar-subtitle {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.integration-bar-status-icon.success {
+  color: var(--accent-success);
+}
+
+.integration-bar-status-icon.warning {
+  color: var(--accent-warning);
+}
+
+.dashboard-disclosure__chevron {
+  margin-inline-start: auto;
+  flex-shrink: 0;
+  color: var(--text-muted);
+  transition: transform var(--transition);
+}
+
+.dashboard-disclosure__header:hover .dashboard-disclosure__chevron,
+.dashboard-disclosure__header:focus-visible .dashboard-disclosure__chevron {
+  color: var(--text-primary);
+}
+
+.dashboard-disclosure__chevron.up {
+  transform: rotate(180deg);
+}
+
+.integration-bar-item-connect {
+  padding: var(--spacing-xs) var(--spacing-md);
+  background: var(--surface-control);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-size: var(--font-size-body-md);
+  cursor: pointer;
+  transition:
+    background-color var(--transition),
+    color var(--transition),
+    border-color var(--transition);
+}
+
+.integration-bar-item-connect:hover {
+  background: var(--accent-active);
+  border-color: var(--accent-active);
+  color: var(--text-inverse);
+}
+
+/* ============ Responsive Dashboard Styles ============ */
+
+/* Medium screens - 2 column grid */
+@media (max-width: 700px) {
+  .project-list.dashboard {
+    padding: 32px 16px 20px;
+  }
+
+  .dashboard-search {
+    max-width: none;
+    min-width: 0;
+  }
+
+  /* Hide the keyboard shortcut hint on smaller screens */
+  .dashboard-search-shortcut {
+    display: none;
+  }
+}
+
+/* Narrow screens - single column, compact header */
+@media (max-width: 550px) {
+  .project-list.dashboard {
+    padding: 32px 12px 16px;
+  }
+
+  /* Section header adjustments */
+  .dashboard-section-header {
+    gap: var(--dashboard-section-gap);
+  }
+
+  .dashboard-section-controls {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .dashboard-section-actions-right {
+    margin-left: 0;
+  }
+
+  .dashboard-view-toggle-label {
+    display: none;
+  }
+
+  .project-bulk-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .project-bulk-actions-summary {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+  }
+
+  .project-bulk-actions-controls {
+    justify-content: flex-end;
+  }
+
+  /* Integration card — tighter spacing on narrow screens */
+  .integration-bar {
+    margin-top: 0;
+  }
+}

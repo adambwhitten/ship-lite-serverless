@@ -1,0 +1,150 @@
+<!doctype html>
+<meta charset="utf-8" />
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font: 12px/1.4 -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+    color: var(--figma-color-text, #222);
+    background: var(--figma-color-bg, #fff);
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .mark { width: 11px; height: 16px; flex: none; fill: currentColor; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: #d9a400; }
+  .on .dot { background: #1fa857; }
+  .off .dot { background: #d93b3b; }
+
+  /* Full */
+  .full { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; height: 100%; }
+  .full .row { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .full .title { flex: 1; }
+  .full p { margin: 0 0 0 19px; color: var(--figma-color-text-secondary, #666); }
+  .shrink {
+    border: 0; background: none; padding: 2px 4px; border-radius: 4px; cursor: pointer;
+    color: var(--figma-color-text-secondary, #666); font: inherit;
+  }
+  .shrink:hover { background: var(--figma-color-bg-hover, #f0f0f0); }
+
+  /* Quiet: the mark and a dot, click to expand */
+  .quiet {
+    display: none; align-items: center; justify-content: center; gap: 8px;
+    width: 100%; height: 100%; border: 0; padding: 0; cursor: pointer;
+    background: none; color: inherit;
+  }
+  body.is-quiet .full { display: none; }
+  body.is-quiet .quiet { display: flex; }
+</style>
+<div class="full" id="full">
+  <div class="row">
+    <svg class="mark" viewBox="0 0 220 324" aria-hidden="true"><path d="M121.63 5.81L216.42 53.21Q220 55 220 59L220 143Q220 156 208.37 150.19L122.52 107.26Q110 101 110 115L110 134Q110 148 122.52 154.26L216.42 201.21Q220 203 220 207L220 291Q220 304 208.37 298.19L122.52 255.26Q110 249 110 263L110 311Q110 324 98.37 318.19L3.58 270.79Q0 269 0 265L0 181Q0 168 11.63 173.81L97.48 216.74Q110 223 110 209L110 190Q110 176 97.48 169.74L3.58 122.79Q0 121 0 117L0 33Q0 20 11.63 25.81L97.48 68.74Q110 75 110 61L110 13Q110 0 121.63 5.81Z" /></svg>
+    <span class="dot"></span>
+    <span class="title" id="title">Connecting to Ship Lite…</span>
+    <button class="shrink" id="shrink" title="Make this smaller">Hide</button>
+  </div>
+  <p id="detail">Keep this open while your agent works in this file.</p>
+</div>
+<button class="quiet" id="quiet" title="Show details">
+  <svg class="mark" viewBox="0 0 220 324" aria-hidden="true"><path d="M121.63 5.81L216.42 53.21Q220 55 220 59L220 143Q220 156 208.37 150.19L122.52 107.26Q110 101 110 115L110 134Q110 148 122.52 154.26L216.42 201.21Q220 203 220 207L220 291Q220 304 208.37 298.19L122.52 255.26Q110 249 110 263L110 311Q110 324 98.37 318.19L3.58 270.79Q0 269 0 265L0 181Q0 168 11.63 173.81L97.48 216.74Q110 223 110 209L110 190Q110 176 97.48 169.74L3.58 122.79Q0 121 0 117L0 33Q0 20 11.63 25.81L97.48 68.74Q110 75 110 61L110 13Q110 0 121.63 5.81Z" /></svg>
+  <span class="dot"></span>
+</button>
+<script>
+  // Written by Ship Lite with this Mac's local address and key.
+  const BASE = '{{BASE}}';
+  const SESSION = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  let info = null;
+
+  function setStatus(state, title, detail) {
+    document.body.classList.remove('on', 'off');
+    if (state) document.body.classList.add(state);
+    document.getElementById('title').textContent = title;
+    document.getElementById('quiet').title = `${title}. Click for details.`;
+    if (detail) document.getElementById('detail').textContent = detail;
+  }
+
+  function setQuiet(quiet) {
+    document.body.classList.toggle('is-quiet', quiet);
+    parent.postMessage({ pluginMessage: { type: 'quiet', quiet } }, '*');
+  }
+  document.getElementById('shrink').onclick = () => setQuiet(true);
+  document.getElementById('quiet').onclick = () => setQuiet(false);
+
+  async function post(path, body) {
+    // text/plain keeps this a simple request (no CORS preflight).
+    await fetch(`${BASE}/${path}?session=${SESSION}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify(body),
+    });
+  }
+
+  const CONNECTED = ['on', 'Connected to Ship Lite', 'Keep this open while your agent works in this file.'];
+  const OFFLINE = ['off', "Can't reach Ship Lite", 'Open Ship Lite on this Mac. This will reconnect on its own.'];
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  // The file's details arrive from the plugin's main thread right after "ready".
+  let gotInfo;
+  const firstInfo = new Promise((r) => (gotInfo = r));
+  let lastHello = 0;
+
+  async function sayHello() {
+    lastHello = Date.now();
+    await post('hello', info);
+    setStatus(...CONNECTED);
+  }
+
+  onmessage = async (event) => {
+    const msg = event.data && event.data.pluginMessage;
+    if (!msg) return;
+    if (msg.type === 'mode') {
+      document.body.classList.toggle('is-quiet', msg.quiet);
+      return;
+    }
+    try {
+      if (msg.type === 'hello') {
+        const first = !info;
+        info = msg;
+        if (first) gotInfo();
+        // Selection changes fire constantly; Ship Lite only needs to know
+        // this file is the one in use, so once a second is plenty.
+        else if (Date.now() - lastHello > 1000) await sayHello();
+      } else if (msg.type === 'result') {
+        await post('result', msg);
+      } else if (msg.type === 'goodbye') {
+        await post('goodbye', {});
+      }
+    } catch (e) {
+      setStatus(...OFFLINE);
+    }
+  };
+
+  async function loop() {
+    await firstInfo;
+    let retry = 250;
+    for (;;) {
+      try {
+        // Saying hello is the connection: show it straight away rather than
+        // after the first long poll, which can sit idle for 20 seconds.
+        await sayHello();
+        retry = 250;
+        for (;;) {
+          const res = await fetch(`${BASE}/next?session=${SESSION}`);
+          // Ship Lite restarted and forgot this file: introduce it again.
+          if (res.status === 404) break;
+          if (res.status === 200) {
+            const cmd = await res.json();
+            parent.postMessage({ pluginMessage: { type: 'command', ...cmd } }, '*');
+          }
+        }
+      } catch (e) {
+        setStatus(...OFFLINE);
+        await wait(retry);
+        retry = Math.min(retry * 2, 2000);
+      }
+    }
+  }
+
+  parent.postMessage({ pluginMessage: { type: 'ready' } }, '*');
+  loop();
+</script>

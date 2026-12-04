@@ -1,0 +1,599 @@
+/* ── Settings window ─────────────────────────────────────────────────────────
+   Two panes, after the desktop apps people already know: a sidebar of sections
+   (search on top, a faint wash of the brand pattern behind it) beside a titled
+   page of grouped rows. Every row is the same recipe: label + description on
+   the left, the control on the right. */
+
+:root {
+  /* css-ok: window geometry, not spacing-scale values */
+  --settings-window-width: 880px;
+  --settings-window-height: 620px;
+  --settings-nav-width: 240px;
+  --settings-page-max: 600px;
+}
+
+.modal-frame-content.settings-modal {
+  width: var(--settings-window-width);
+  height: min(var(--settings-window-height), 88vh);
+  max-width: 94vw;
+  padding: 0;
+  overflow: hidden;
+}
+
+.settings-window {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+/* ── Sidebar ── */
+
+.settings-nav {
+  position: relative;
+  flex: 0 0 var(--settings-nav-width);
+  overflow: hidden;
+  background: var(--surface-recessed);
+  border-right: var(--border-width-default) solid var(--border-subtle);
+}
+
+/* The brand pattern as a small, flag-like repeat, rising from the bottom of
+   the sidebar and fading out before the section list. Pieces are drawn solid
+   and the whole layer is faded at once, so overlapping fill and corner stroke
+   never double up into a visible outline. */
+.settings-nav-pattern.brand-pattern {
+  --brand-pattern-piece: var(--text-primary);
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0.045;
+  mask-image: linear-gradient(to top, var(--text-primary) 0%, transparent 65%);
+}
+
+.settings-nav-inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xl);
+  height: 100%;
+  padding: var(--spacing-md) var(--spacing-sm);
+  overflow-y: auto;
+}
+
+.settings-search {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  height: var(--size-control-standard);
+  padding: 0 var(--spacing-sm);
+  border-radius: var(--radius-control);
+  background: var(--surface-control);
+  border: var(--border-width-default) solid var(--border-subtle);
+  color: var(--text-muted);
+}
+
+.settings-search:focus-within {
+  border-color: var(--border-strong);
+}
+
+.settings-search .settings-search-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  appearance: none;
+  outline: none;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--font-size-subhead);
+}
+
+.settings-search-input::placeholder {
+  color: var(--text-muted);
+}
+
+.settings-search-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.settings-nav-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xl);
+}
+
+.settings-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2xs);
+}
+
+/* Same type and rhythm as the app's main sidebar. */
+.settings-nav-heading {
+  padding: 0 var(--spacing-sm) var(--spacing-xs);
+  font-size: var(--font-size-body-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-secondary);
+}
+
+.settings-nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  width: 100%;
+  height: calc(var(--size-control-standard) + var(--space-02));
+  padding: 0 var(--spacing-sm);
+  border: none;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--font-size-subhead);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background var(--transition-interaction),
+    color var(--transition-interaction);
+}
+
+.settings-nav-item:hover {
+  background: var(--tint-subtle);
+  color: var(--text-primary);
+}
+
+.settings-nav-item.is-active {
+  background: var(--surface-selected);
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.settings-nav-item:focus-visible {
+  outline: var(--focus-ring-width) solid var(--accent-focus);
+  outline-offset: calc(var(--focus-ring-width) * -1);
+}
+
+.settings-nav-icon {
+  display: inline-flex;
+  color: var(--text-muted);
+}
+
+.settings-nav-item.is-active .settings-nav-icon {
+  color: var(--text-primary);
+}
+
+/* A quiet link pinned to the bottom of the sidebar. */
+.settings-nav-footer {
+  margin-top: auto;
+  padding: var(--spacing-sm) var(--spacing-sm) 0;
+}
+
+.settings-nav-footer .settings-nav-changelog {
+  font-size: var(--font-size-badge);
+  color: var(--text-muted);
+}
+
+.settings-nav-footer .settings-nav-changelog:hover {
+  color: var(--text-primary);
+}
+
+/* ── Page ── */
+
+.settings-page {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  background: var(--surface-panel);
+}
+
+.settings-close {
+  position: absolute;
+  top: var(--spacing-md);
+  right: var(--spacing-md);
+  z-index: 1;
+}
+
+.settings-page-inner {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing-2xl) + var(--spacing-sm));
+  max-width: var(--settings-page-max);
+  margin: 0 auto;
+  padding: var(--spacing-2xl) var(--spacing-xl) var(--spacing-2xl);
+}
+
+.settings-page-title {
+  margin: 0;
+  font-size: var(--font-size-h1);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.settings-card-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.settings-card-heading {
+  margin: 0;
+  font-size: var(--font-size-h4);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
+}
+
+/* One rounded card per group, hairlines between rows — never a stack of
+   separately-bordered boxes. */
+.settings-card {
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--spacing-lg);
+  background: var(--surface-app);
+  border: var(--border-width-default) solid var(--border-subtle);
+  border-radius: var(--radius-12);
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-xl);
+  min-height: calc(var(--space-32) + var(--spacing-md));
+  padding: calc(var(--spacing-md) + var(--space-02)) 0;
+}
+
+.settings-row + .settings-row {
+  border-top: var(--border-width-default) solid var(--border-subtle);
+}
+
+.settings-row--stacked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--spacing-sm);
+}
+
+.settings-row-info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2xs);
+  flex: 1;
+  min-width: 0;
+}
+
+.settings-row-label {
+  font-size: var(--font-size-subhead);
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.settings-row-description {
+  font-size: var(--font-size-body-md);
+  color: var(--text-muted);
+  line-height: var(--line-height-help);
+}
+
+.settings-row-description code {
+  font-family: var(--font-code);
+  font-size: 0.95em;
+}
+
+.settings-row-control {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.settings-row--stacked .settings-row-control {
+  flex-shrink: 1;
+}
+
+.settings-empty-note {
+  margin: 0;
+  font-size: var(--font-size-body-md);
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+/* Projects folder: the path in mono, its actions beside it. */
+.settings-folder {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.settings-folder-path {
+  display: block;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The active workspace: its mark beside its name. */
+.settings-workspace-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.settings-workspace-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  overflow: hidden;
+  border-radius: var(--radius-6);
+  color: var(--text-white);
+  font-size: var(--font-size-11);
+  font-weight: 600;
+}
+
+.settings-icon-options {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: var(--spacing-lg);
+  width: 100%;
+}
+
+.settings-icon-option {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-xs);
+  border: none;
+  border-radius: var(--radius-card);
+  background: transparent;
+  color: var(--text-secondary);
+  box-shadow: none;
+  cursor: pointer;
+  transition:
+    color var(--transition-interaction),
+    transform var(--transition-interaction);
+}
+
+.settings-icon-option:hover:not(:disabled) {
+  color: var(--text-primary);
+}
+
+.settings-icon-option:active:not(:disabled) {
+  transform: scale(var(--button-active-scale));
+}
+
+.settings-icon-option:focus-visible {
+  outline: var(--focus-ring-width) solid var(--accent-focus);
+  outline-offset: var(--spacing-2xs);
+}
+
+.settings-icon-option:disabled {
+  cursor: wait;
+  opacity: var(--button-disabled-opacity);
+}
+
+.settings-icon-option.is-selected {
+  color: var(--accent-active);
+}
+
+.settings-icon-option.is-selected::after {
+  width: var(--spacing-lg);
+  height: var(--border-width-default);
+  border-radius: var(--radius-pill);
+  background: var(--accent-active);
+  content: '';
+}
+
+.settings-icon-option-image {
+  display: block;
+  width: calc(var(--spacing-2xl) + var(--spacing-lg));
+  height: calc(var(--spacing-2xl) + var(--spacing-lg));
+  border-radius: var(--radius-card);
+  background: transparent;
+  object-fit: contain;
+}
+
+.settings-icon-option-label {
+  font-size: var(--font-size-body-sm);
+  font-weight: var(--button-font-weight);
+  line-height: var(--line-height-compact);
+}
+
+/* Move-projects prompt */
+.settings-move-intro {
+  font-size: var(--font-size-body-lg);
+  color: var(--text-primary);
+  line-height: 1.5;
+  margin: 0 0 var(--spacing-md);
+}
+
+.settings-move-paths {
+  font-size: var(--font-size-body-md);
+  color: var(--text-secondary);
+  word-break: break-all;
+  margin: 0 0 var(--spacing-md);
+}
+
+.settings-move-note {
+  font-size: var(--font-size-body-md);
+  color: var(--text-muted);
+  line-height: 1.4;
+  margin: 0 0 var(--spacing-sm);
+}
+
+.settings-move-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
+  margin-top: var(--spacing-lg);
+}
+
+/* Toggle switch — a macOS-sized pill, the knob riding a filled track. */
+.settings-toggle {
+  flex-shrink: 0;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.settings-toggle:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.settings-toggle-track {
+  display: block;
+  position: relative;
+  width: 38px;
+  height: 22px;
+  border-radius: var(--radius-pill);
+  background: var(--tint-strong);
+  transition: background var(--transition-interaction);
+}
+
+.settings-toggle.on .settings-toggle-track {
+  background: var(--accent-active);
+}
+
+.settings-toggle-thumb {
+  display: block;
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--radius-full);
+  background: var(--text-white);
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--transition-interaction);
+}
+
+.settings-toggle.on .settings-toggle-thumb {
+  transform: translateX(16px);
+  background: var(--text-on-accent);
+}
+
+.settings-toggle:focus-visible .settings-toggle-track {
+  outline: var(--focus-ring-width) solid var(--accent-focus);
+  outline-offset: 2px;
+}
+
+/* About: the mark and the build's identity above the rows. */
+.settings-about-hero {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+}
+
+.settings-about-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-12);
+  background: var(--surface-app);
+  border: var(--border-width-default) solid var(--border-subtle);
+  color: var(--text-primary);
+}
+
+.settings-about-identity {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3xs);
+}
+
+.settings-about-name {
+  font-size: var(--font-size-body-lg);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.settings-about-version {
+  font-size: var(--font-size-body-sm);
+  color: var(--text-muted);
+}
+
+/* "Your name on projects" field in Agent & Git */
+.settings-person-name {
+  width: calc(var(--space-32) * 6);
+}
+
+/* Settings > Figma: connected files */
+.figma-settings-files {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.figma-settings-files li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+}
+
+.figma-settings-file {
+  color: var(--text-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.figma-settings-muted {
+  color: var(--text-muted);
+}
+
+/* Settings > Cloud */
+.cloud-settings-muted {
+  color: var(--text-muted);
+}
+
+.cloud-settings-ok {
+  color: var(--accent-success);
+}
+
+.cloud-settings-code {
+  font-family: var(--font-code);
+  font-size: var(--font-size-16);
+  letter-spacing: 0.2em;
+  color: var(--text-primary);
+}
+
+.cloud-settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cloud-settings-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+}
+
+.cloud-settings-name {
+  color: var(--text-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.cloud-settings-token {
+  display: flex;
+  gap: var(--spacing-sm);
+}

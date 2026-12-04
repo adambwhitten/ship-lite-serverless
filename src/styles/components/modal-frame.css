@@ -1,0 +1,109 @@
+/* ===== Primitive: ModalFrame ===== */
+
+/* Pop-ups read as one family: a soft scrim, a rounded window with the
+   window shadow, a header with no hard rule under it, and a faint wash of the
+   brand pattern behind that header that fades out before the content. */
+
+.modal-frame-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--overlay-50);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: var(--z-modal-overlay);
+  padding: var(--spacing-lg);
+}
+
+/* A modal behind a nested one stays visible: a small confirm must not make the
+   dialog that opened it vanish. The topmost overlay's own scrim is what dims it,
+   so this one drops its scrim (stacking two would black the parent out) and only
+   goes non-interactive. `inert` on the overlay does the real blocking;
+   pointer-events is belt and braces. */
+.modal-frame-overlay[data-modal-inactive='true'] {
+  pointer-events: none;
+  background: transparent;
+}
+
+.modal-frame-content {
+  position: relative;
+  /* Own stacking context so the brand wash can sit under the content (z -1)
+     without falling behind the dialog's own background. */
+  isolation: isolate;
+  background: var(--surface-panel);
+  border: var(--border-width-default) solid var(--border-subtle);
+  border-radius: var(--radius-12);
+  box-shadow: var(--shadow-window);
+  z-index: var(--z-modal);
+  max-width: 90vw;
+  max-height: 90vh;
+  overflow: auto;
+  width: 480px;
+  display: flex;
+  flex-direction: column;
+  animation: modal-frame-in var(--duration-fast) ease-out;
+}
+
+/* The dialog itself takes focus when it has no field to focus. That is a
+   resting place for the keyboard, not a selection, so it draws no ring; Tab
+   moves on to the controls inside, which keep theirs. */
+.modal-frame-content:focus {
+  outline: none;
+}
+
+@keyframes modal-frame-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-frame-content {
+    animation: none;
+  }
+}
+
+/* The brand pattern as a small, flag-like repeat rising from the bottom of
+   every pop-up and fading out well before the middle. Pieces are drawn solid
+   and the layer faded as one, so fill and corner stroke never double up. */
+.modal-frame-pattern.brand-pattern {
+  --brand-pattern-piece: var(--text-primary);
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  /* css-ok: height of the decorative wash, not a spacing value */
+  height: 200px;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.04;
+  mask-image: linear-gradient(to top, var(--text-primary), transparent);
+}
+
+.modal-frame-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  padding: var(--spacing-lg) var(--spacing-lg) var(--spacing-sm) var(--spacing-xl);
+}
+
+.modal-frame-title {
+  font-size: var(--font-size-body-lg);
+  font-weight: 600;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+/* The standard padded body for a dialog that has no layout of its own. */
+.modal-frame-body {
+  padding: var(--spacing-sm) var(--spacing-xl) var(--spacing-xl);
+}

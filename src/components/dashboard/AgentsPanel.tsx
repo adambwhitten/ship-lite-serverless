@@ -1,0 +1,746 @@
+/**
+ * AgentsPanel — dashboard surface for managing coding agents.
+ *
+ * Lists every known agent (Claude Code, Codex, Opencode) with install +
+ * auth state, and exposes the full lifecycle without touching onboarding:
+ *  - Install / Sign in   — open a terminal modal and run the setup command
+ *  - Sign out            — backend command, one click
+ *  - Uninstall           — confirm, then backend command
+ *  - Set as default      — radio pill, only when installed + authed
+ */
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  setDefaultAgentId,
+  TERMINAL_COMMANDS,
+  SETUP_FRIENDLY_NAMES,
+  AGENT_ITEM_PAIRS,
+} from '../../lib/setup';
+import { initDefaultAgent } from '../../lib/agent';
+import {
+  AgentStatus,
+  getAgentsStatus,
+  signOutAgent,
+  uninstallAgent,
+  disconnectClaudeAccount,
+} from '../../lib/agents-management';
+import {
+  getActiveAccountId,
+  listClaudeLogins,
+  ACCOUNTS_CHANGED_EVENT,
+  listAccounts,
+  getAccountCredentialStatus,
+  DEFAULT_ACCOUNT_ID,
+  type AccountCredentialStatus,
+} from '../../lib/accounts';
+import { OnboardingTerminal } from '../setup/OnboardingTerminal';
+import { ClaudeConnectModal } from './ClaudeConnectModal';
+import { ModalFrame } from '../primitives/ModalFrame';
+import { DashboardCardDisclosure } from './DashboardCardDisclosure';
+import { Button } from '../primitives/Button';
+import { DropdownItem } from '../primitives/Dropdown';
+import { MenuButton } from '../primitives/MenuButton';
+import { Spinner } from '../primitives/Spinner';
+import { useOptionalToast } from '../../contexts/ToastContext';
+import { useWorkspaceConnect } from '../../hooks/useWorkspaceConnect';
+import { logger } from '../../lib/logger';
+import { asCommandError, formatCommandError } from '../../lib/errors';
+import { extractTerminalError } from '../../lib/terminalDiagnostics';
+import {
+  ClaudeIcon,
+  CodexIcon,
+  CursorIcon,
+  DownloadIcon,
+  GitHubIcon,
+  LoginIcon,
+  OpencodeIcon,
+  PlugIcon,
+  VercelIcon,
+  GenericAgentIcon,
+  MoreHorizontalIcon,
+} from '@/components/icons';
+
+interface TerminalTask {
+  agentId: string;
+  itemId: string;
+  command: string;
+  args: string[];
+  kind: 'install' | 'auth';
+}
+
+interface UninstallConfirm {
+  agentId: string;
+  displayName: string;
+}
+
+function getSetupItemId(agent: AgentStatus, kind: 'install' | 'auth'): string | null {
+  // A setup item id (e.g. "cursor") isn't always the binary name (e.g.
+  // "cursor-agent"), so match the pair by binary name OR agent id. The other
+  // three agents have binaryName === binaryId, so this is a superset.
+  const pair = AGENT_ITEM_PAIRS.find(
+    (p) => p.binaryId === agent.binaryName || p.binaryId === agent.id
+  );
+  if (!pair) return null;
+  return kind === 'install' ? pair.binaryId : pair.authId;
+}
+
+function formatVersion(v: string | null): string | null {
+  if (!v) return null;
+  // Strip common prefixes (e.g. "Claude Code v1.2.3" → "1.2.3")
+  const cleaned = v.replace(/^[^\d]*/, '').split(/\s+/)[0];
+  return cleaned || v;
+}
+
+function iconFor(agentId: string) {
+  if (agentId === 'claude-code') {
+    return <ClaudeIcon size={18} />;
+  }
+  if (agentId === 'codex') {
+    return <CodexIcon size={18} />;
+  }
+  if (agentId === 'opencode') {
+    return <OpencodeIcon size={18} />;
+  }
+  if (agentId === 'cursor') {
+    return <CursorIcon size={18} />;
+  }
+  return <GenericAgentIcon size={18} />;
+}
+
+function statusLine(a: AgentStatus): string {
+  if (!a.installed) return 'Not installed';
+  // Expired/needs-reconnect: surface the account (if known) plus the call to action.
+  if (a.needsReconnect) {
+    return a.authEmail ? `${a.authEmail} · Reconnect needed` : 'Reconnect needed';
+  }
+  if (!a.authed) return 'Not signed in';
+  const v = formatVersion(a.version);
+  // Prefer the real account email over the generic "Signed in" when we have it.
+  const who = a.authEmail ?? 'Signed in';
+  return v ? `v${v} · ${who}` : who;
+}
+
+export function AgentsPanel() {
+  const [agents, setAgents] = useState<AgentStatus[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [terminalTask, setTerminalTask] = useState<TerminalTask | null>(null);
+  const [confirmUninstall, setConfirmUninstall] = useState<UninstallConfirm | null>(null);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  // The active workspace decides how Claude auth works: the Default workspace
+  // uses the machine's native `claude` login (today's terminal flow), while a
+  // non-default workspace gets its own isolated token via the connect modal.
+  const [activeAccount, setActiveAccount] = useState<{
+    id: string;
+    name: string;
+    color: string;
+    isDefault: boolean;
+  } | null>(null);
+  // Workspace-scoped login/credential status for the Services rows (GitHub,
+  // Vercel). Same source the Settings modal reads, so the two surfaces agree.
+  const [credStatus, setCredStatus] = useState<AccountCredentialStatus | null>(null);
+  // When set, the Claude connect/reconnect modal is open for the active workspace.
+  const [claudeConnect, setClaudeConnect] = useState<{ reconnect: boolean } | null>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  // Stable handle to openTerminal so auth routing doesn't depend on definition
+  // order; kept current by an effect once openTerminal is defined below.
+  const openTerminalRef = useRef<(agent: AgentStatus, kind: 'install' | 'auth') => void>(() => {});
+  const { showToast } = useOptionalToast();
+
+  // `showToast` is referentially stable: the app-root <ToastProvider> keeps
+  // it in a useCallback, and outside a provider `useOptionalToast` returns a
+  // module-level no-op singleton. So it's safe in dep arrays and refresh()
+  // keeps a stable identity (no refetch storms on re-render).
+  const refresh = useCallback(async () => {
+    try {
+      const data = await getAgentsStatus();
+      setAgents(data);
+    } catch (err) {
+      logger.warn('Failed to load agent status');
+      showToast(`Failed to load agents: ${formatCommandError(asCommandError(err))}`, 'error');
+    } finally {
+      setLoading(false);
+    }
+  }, [showToast]);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  // Resolve the active workspace, and re-resolve on every switch. Reading it
+  // once on mount let the card keep targeting the previous workspace after a
+  // switch, so logins made "for Personal" were saved into Acme.
+  const resolveActiveAccount = useCallback(() => {
+    void (async () => {
+      try {
+        const [id, accounts] = await Promise.all([getActiveAccountId(), listAccounts()]);
+        const acc = accounts.find((a) => a.id === id);
+        setActiveAccount(
+          acc
+            ? { id: acc.id, name: acc.name, color: acc.color, isDefault: acc.isDefault }
+            : {
+                id,
+                name: 'Workspace',
+                color: 'var(--text-muted)',
+                isDefault: id === DEFAULT_ACCOUNT_ID,
+              }
+        );
+      } catch {
+        // Fall back to treating it as Default (native login) on failure.
+        setActiveAccount({
+          id: DEFAULT_ACCOUNT_ID,
+          name: 'Default',
+          color: 'var(--text-muted)',
+          isDefault: true,
+        });
+      }
+    })();
+  }, []);
+
+  useEffect(() => {
+    resolveActiveAccount();
+    const onSwitch = () => {
+      // Clear first so nothing (rows, connect buttons) acts on the old workspace
+      // while the new one resolves.
+      setActiveAccount(null);
+      setCredStatus(null);
+      resolveActiveAccount();
+      void refresh();
+    };
+    window.addEventListener(ACCOUNTS_CHANGED_EVENT, onSwitch);
+    return () => window.removeEventListener(ACCOUNTS_CHANGED_EVENT, onSwitch);
+  }, [resolveActiveAccount, refresh]);
+
+  // Workspace-scoped login status for the Services rows. Shells out to
+  // `gh auth status` / `vercel whoami` (~10s worst case), so fetch on mount and
+  // after connect actions — never on a tight poll.
+  const activeIdRef = useRef<string | null>(null);
+  activeIdRef.current = activeAccount?.id ?? null;
+  const loadCredStatus = useCallback(async (accountId: string) => {
+    try {
+      const status = await getAccountCredentialStatus(accountId);
+      // A slow check for a workspace we've since switched away from must not
+      // paint its logins under the new workspace's name.
+      if (activeIdRef.current === accountId) setCredStatus(status);
+    } catch {
+      logger.warn('Failed to load workspace credential status');
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeAccount) void loadCredStatus(activeAccount.id);
+  }, [activeAccount, loadCredStatus]);
+
+  // Reload everything after a connect/disconnect. A freshly-written auth
+  // indicator can land a beat late, so re-check on the same staggered cadence
+  // the agent rows use.
+  const refreshAll = useCallback(() => {
+    void refresh();
+    const id = activeAccount?.id;
+    if (id) {
+      void loadCredStatus(id);
+      [600, 1500, 3000].forEach((delay) => setTimeout(() => void loadCredStatus(id), delay));
+    }
+  }, [refresh, loadCredStatus, activeAccount]);
+
+  // One shared connect layer for the Services rows (GitHub, Vercel), the same
+  // hook the per-workspace Settings modal uses so the surfaces never drift.
+  const {
+    connect: connectService,
+    disconnect: disconnectService,
+    modals: connectModals,
+  } = useWorkspaceConnect({
+    accountId: activeAccount?.id ?? DEFAULT_ACCOUNT_ID,
+    accountName: activeAccount?.name ?? 'Workspace',
+    isDefault: activeAccount?.isDefault ?? true,
+    onChanged: refreshAll,
+  });
+
+  // Close kebab menu on outside click
+  useEffect(() => {
+    if (!openMenuId) return;
+    const handler = (e: MouseEvent) => {
+      if (panelRef.current && !panelRef.current.contains(e.target as Node)) {
+        setOpenMenuId(null);
+      }
+    };
+    window.addEventListener('mousedown', handler);
+    return () => window.removeEventListener('mousedown', handler);
+  }, [openMenuId]);
+
+  const handleSetDefault = useCallback(
+    async (agentId: string) => {
+      if (busy) return;
+      // Don't optimistically flip isDefault — that causes visible back-and-
+      // forth while the backend write + any in-flight refresh races. Instead,
+      // render an explicit "Switching…" state on the target pill until the
+      // backend confirms, then apply the new default in a single update.
+      setBusy(agentId);
+      try {
+        await setDefaultAgentId(agentId);
+        initDefaultAgent(agentId);
+        // Apply the final transition in a single setState so React renders
+        // the new default without intermediate states.
+        setAgents((current) => current.map((a) => ({ ...a, isDefault: a.id === agentId })));
+      } catch (err) {
+        showToast(`Failed to set default: ${formatCommandError(asCommandError(err))}`, 'error');
+      } finally {
+        setBusy(null);
+      }
+    },
+    [busy, showToast]
+  );
+
+  const handleSignOut = useCallback(
+    async (agent: AgentStatus) => {
+      if (busy) return;
+      setOpenMenuId(null);
+      setBusy(agent.id);
+      try {
+        // Claude in a non-default workspace is the per-workspace token, not the
+        // file-based native login — clear the vaulted token instead.
+        const login =
+          agent.id === 'claude-code' && activeAccount
+            ? ((await listClaudeLogins().catch(() => [])) ?? []).find(
+                (l) => l.accountId === activeAccount.id
+              )
+            : undefined;
+        if (activeAccount && login && (login.source === 'token' || login.source === 'expired')) {
+          await disconnectClaudeAccount(activeAccount.id);
+        } else {
+          await signOutAgent(agent.id);
+        }
+        showToast(`Signed out of ${agent.displayName}`, 'success');
+        await refresh();
+      } catch (err) {
+        showToast(`Sign out failed: ${formatCommandError(asCommandError(err))}`, 'error');
+      } finally {
+        setBusy(null);
+      }
+    },
+    [busy, refresh, showToast, activeAccount]
+  );
+
+  // Route a Claude "Sign in"/"Reconnect" to the per-workspace token flow when a
+  // non-default workspace is active; everything else uses the terminal flow.
+  const startAuth = useCallback((agent: AgentStatus, reconnect: boolean) => {
+    setOpenMenuId(null);
+    // Every workspace, Personal included, signs Claude in with a one-year
+    // token so parallel sessions can't log each other out.
+    if (agent.id === 'claude-code') {
+      setClaudeConnect({ reconnect });
+    } else {
+      openTerminalRef.current(agent, 'auth');
+    }
+  }, []);
+
+  // Called by the connect modal once Rust has captured + stored the token.
+  const handleClaudeConnected = useCallback(
+    (email?: string) => {
+      showToast(email ? `Connected Claude as ${email}` : 'Connected Claude', 'success');
+      setClaudeConnect(null);
+      void refresh();
+    },
+    [refresh, showToast]
+  );
+
+  const handleUninstall = useCallback(
+    async (agentId: string, displayName: string) => {
+      setConfirmUninstall(null);
+      setBusy(agentId);
+      try {
+        await uninstallAgent(agentId);
+        showToast(`Uninstalled ${displayName}`, 'success');
+        await refresh();
+      } catch (err) {
+        showToast(`Uninstall failed: ${formatCommandError(asCommandError(err))}`, 'error');
+      } finally {
+        setBusy(null);
+      }
+    },
+    [refresh, showToast]
+  );
+
+  const openTerminal = useCallback((agent: AgentStatus, kind: 'install' | 'auth') => {
+    setOpenMenuId(null);
+    const itemId = getSetupItemId(agent, kind);
+    if (!itemId) {
+      return;
+    }
+    const cmd = TERMINAL_COMMANDS[itemId];
+    if (!cmd) return;
+    setTerminalTask({
+      agentId: agent.id,
+      itemId,
+      command: cmd.command,
+      args: cmd.args,
+      kind,
+    });
+  }, []);
+
+  // Keep the ref pointed at the latest openTerminal so startAuth can call it
+  // without a definition-order dependency.
+  useEffect(() => {
+    openTerminalRef.current = openTerminal;
+  }, [openTerminal]);
+
+  const handleTerminalExit = useCallback(
+    (exitCode: number | null, outputTail = '') => {
+      setTerminalTask(null);
+      // Auth/install files (and newly-installed binaries) can land a beat after
+      // the child process exits. Refresh immediately and then retry a few times
+      // so a freshly-installed agent shows up without requiring a manual reload.
+      void refresh();
+      [600, 1500, 3000].forEach((delay) => setTimeout(() => void refresh(), delay));
+      if (exitCode !== null && exitCode !== 0) {
+        logger.info('Agent terminal exited with non-zero code', {
+          exitCode,
+          error: extractTerminalError(outputTail) ?? undefined,
+        });
+      }
+    },
+    [refresh]
+  );
+
+  return (
+    <div className="agents-panel-host" ref={panelRef}>
+      <DashboardCardDisclosure
+        storageKey="shipstudio.dashboard.workspaceAccountsExpanded"
+        defaultExpanded
+        title="Workspace accounts"
+        className="agents-panel"
+        subtitle={
+          <p className="dashboard-card-subtitle text-style-body-medium">
+            Logins for{' '}
+            {activeAccount && (
+              <span className="agents-panel-workspace-name">
+                <span
+                  className="agents-panel-badge-dot"
+                  style={{ background: activeAccount.color }}
+                />
+                {activeAccount.name}
+              </span>
+            )}
+            . Each workspace signs in separately, like a separate client.
+          </p>
+        }
+        aside={loading && <Spinner size="sm" className="agents-panel-spinner" />}
+      >
+        <p className="agents-section-title text-style-label">Agents</p>
+        <div className="agents-panel-list">
+          {agents.map((agent) => {
+            // "Ready" (eligible to be the default agent) means connected AND valid.
+            // A needs-reconnect agent is excluded so it shows Reconnect, not the pill.
+            const ready = agent.installed && agent.authed && !agent.needsReconnect;
+            const isBusy = busy === agent.id;
+            const menuOpen = openMenuId === agent.id;
+            // A valid connection is shown by the outlined Installed status;
+            // attention still gets the red row state so a broken session is clear.
+            const stateClass = agent.needsReconnect
+              ? 'needs-reconnect'
+              : agent.authed
+                ? 'is-connected'
+                : '';
+
+            return (
+              <div
+                key={agent.id}
+                className={`agents-panel-row ${agent.isDefault ? 'is-default' : ''} ${stateClass}`}
+              >
+                <div className="agents-panel-row-icon">{iconFor(agent.id)}</div>
+
+                <div className="agents-panel-row-main">
+                  <div className="agents-panel-row-name text-style-body-medium">
+                    {agent.displayName}
+                  </div>
+                  <div className="agents-panel-row-status text-style-control">
+                    {statusLine(agent)}
+                  </div>
+                </div>
+
+                <div className="agents-panel-row-actions">
+                  {!agent.installed && agent.installSupported && (
+                    <Button
+                      variant="primary"
+                      width="hug"
+                      leftIcon={<DownloadIcon size={14} />}
+                      onClick={() => openTerminal(agent, 'install')}
+                      disabled={isBusy}
+                    >
+                      Install
+                    </Button>
+                  )}
+
+                  {agent.installed && !agent.authed && (
+                    <Button
+                      variant="primary"
+                      width="hug"
+                      leftIcon={<LoginIcon size={14} />}
+                      onClick={() => startAuth(agent, false)}
+                      disabled={isBusy}
+                    >
+                      Sign in
+                    </Button>
+                  )}
+
+                  {agent.installed && agent.needsReconnect && (
+                    <Button
+                      variant="default"
+                      width="hug"
+                      leftIcon={<PlugIcon size={14} />}
+                      className="agents-reconnect-btn"
+                      onClick={() => startAuth(agent, true)}
+                      disabled={isBusy}
+                    >
+                      Reconnect
+                    </Button>
+                  )}
+
+                  {ready && (
+                    <Button
+                      variant="secondary"
+                      width="hug"
+                      className="agents-panel-status-button"
+                      disabled
+                    >
+                      Installed
+                    </Button>
+                  )}
+
+                  {agent.installed && (
+                    <div className="agents-panel-menu-wrap">
+                      <MenuButton
+                        variant="ghost"
+                        size="default"
+                        width="hug"
+                        leftIcon={<MoreHorizontalIcon />}
+                        className="agents-panel-kebab"
+                        expanded={menuOpen}
+                        onClick={() => setOpenMenuId(menuOpen ? null : agent.id)}
+                        title={`More actions for ${agent.displayName}`}
+                        aria-label={`More actions for ${agent.displayName}`}
+                        disabled={isBusy}
+                      ></MenuButton>
+                      {menuOpen && (
+                        <div className="ss-dropdown__menu agents-panel-menu" role="menu">
+                          {ready && !agent.isDefault && (
+                            <DropdownItem onSelect={() => void handleSetDefault(agent.id)}>
+                              Set as default
+                            </DropdownItem>
+                          )}
+                          {agent.installSupported && (
+                            <DropdownItem onSelect={() => openTerminal(agent, 'install')}>
+                              Update
+                            </DropdownItem>
+                          )}
+                          {agent.authed && (
+                            <DropdownItem onSelect={() => void handleSignOut(agent)}>
+                              Sign out
+                            </DropdownItem>
+                          )}
+                          {!agent.authed && (
+                            <DropdownItem onSelect={() => startAuth(agent, false)}>
+                              Sign in
+                            </DropdownItem>
+                          )}
+                          {agent.uninstallSupported && (
+                            <DropdownItem
+                              variant="danger"
+                              onSelect={() => {
+                                setOpenMenuId(null);
+                                setConfirmUninstall({
+                                  agentId: agent.id,
+                                  displayName: agent.displayName,
+                                });
+                              }}
+                            >
+                              Uninstall
+                            </DropdownItem>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {activeAccount && (
+          <>
+            <p className="agents-section-title text-style-label">Services</p>
+            <div className="agents-panel-list">
+              {(
+                [
+                  {
+                    id: 'github' as const,
+                    name: 'GitHub',
+                    icon: <GitHubIcon size={18} />,
+                    identity: credStatus?.githubAuthEmail ?? null,
+                  },
+                  {
+                    id: 'vercel' as const,
+                    name: 'Vercel',
+                    icon: <VercelIcon size={16} />,
+                    identity: credStatus?.vercelUsername ?? null,
+                  },
+                ] as const
+              ).map((svc) => {
+                const connected = !!svc.identity;
+                const menuKey = `service:${svc.id}`;
+                const menuOpen = openMenuId === menuKey;
+                // Until the (slow) status fetch resolves, say "Checking…" rather
+                // than flashing a false "Not connected".
+                const statusText = connected
+                  ? svc.identity
+                  : credStatus
+                    ? 'Not connected'
+                    : 'Checking…';
+                // Services never show the red reconnect stroke — there's no expiry
+                // signal here, only connected vs. never-connected (neutral border).
+                const stateClass = connected ? 'is-connected' : '';
+                // Disconnect manages the workspace's own credential; the Default
+                // workspace's logins are the machine's native ones — leave untouched.
+                const canDisconnect = connected && !activeAccount.isDefault;
+
+                return (
+                  <div key={svc.id} className={`agents-panel-row ${stateClass}`}>
+                    <div className="agents-panel-row-icon">{svc.icon}</div>
+
+                    <div className="agents-panel-row-main">
+                      <div className="agents-panel-row-name text-style-body-medium">{svc.name}</div>
+                      <div className="agents-panel-row-status text-style-control">{statusText}</div>
+                    </div>
+
+                    <div className="agents-panel-row-actions">
+                      {!connected && (
+                        <Button
+                          variant="primary"
+                          size="default"
+                          width="hug"
+                          leftIcon={<PlugIcon size={14} />}
+                          onClick={() => connectService(svc.id)}
+                        >
+                          Connect
+                        </Button>
+                      )}
+
+                      {connected && (
+                        <Button
+                          variant="secondary"
+                          width="hug"
+                          className="agents-panel-status-button"
+                          disabled
+                        >
+                          Connected
+                        </Button>
+                      )}
+
+                      {connected && (
+                        <div className="agents-panel-menu-wrap">
+                          <MenuButton
+                            variant="ghost"
+                            size="default"
+                            width="hug"
+                            leftIcon={<MoreHorizontalIcon />}
+                            className="agents-panel-kebab"
+                            expanded={menuOpen}
+                            onClick={() => setOpenMenuId(menuOpen ? null : menuKey)}
+                            title={`More actions for ${svc.name}`}
+                            aria-label={`More actions for ${svc.name}`}
+                          ></MenuButton>
+                          {menuOpen && (
+                            <div className="ss-dropdown__menu agents-panel-menu" role="menu">
+                              <DropdownItem
+                                onSelect={() => {
+                                  setOpenMenuId(null);
+                                  connectService(svc.id);
+                                }}
+                              >
+                                {activeAccount.isDefault ? 'Sign in again' : 'Switch account'}
+                              </DropdownItem>
+                              {canDisconnect && (
+                                <DropdownItem
+                                  variant="danger"
+                                  onSelect={() => {
+                                    setOpenMenuId(null);
+                                    void disconnectService(svc.id);
+                                  }}
+                                >
+                                  Disconnect
+                                </DropdownItem>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </DashboardCardDisclosure>
+
+      {connectModals}
+
+      {claudeConnect && activeAccount && (
+        <ClaudeConnectModal
+          workspaceName={activeAccount.name}
+          accountId={activeAccount.id}
+          reconnect={claudeConnect.reconnect}
+          onSuccess={handleClaudeConnected}
+          onClose={() => setClaudeConnect(null)}
+        />
+      )}
+
+      {terminalTask && (
+        <ModalFrame
+          isOpen
+          onClose={() => handleTerminalExit(null)}
+          title={`${SETUP_FRIENDLY_NAMES[terminalTask.itemId] ?? terminalTask.itemId}`}
+          className="agents-panel-terminal-modal"
+        >
+          <div className="agents-panel-terminal-body">
+            <OnboardingTerminal
+              command={terminalTask.command}
+              args={terminalTask.args}
+              onExit={handleTerminalExit}
+            />
+          </div>
+        </ModalFrame>
+      )}
+
+      {confirmUninstall && (
+        <ModalFrame
+          isOpen
+          onClose={() => setConfirmUninstall(null)}
+          title={`Uninstall ${confirmUninstall.displayName}?`}
+          className="agents-panel-confirm-modal"
+        >
+          <div className="agents-panel-confirm-body">
+            <p>
+              This removes the {confirmUninstall.displayName} CLI from your machine. You can
+              reinstall it any time from this panel.
+            </p>
+            <div className="agents-panel-confirm-actions">
+              <Button variant="secondary" onClick={() => setConfirmUninstall(null)}>
+                Cancel
+              </Button>
+              <Button
+                variant="danger"
+                onClick={() =>
+                  void handleUninstall(confirmUninstall.agentId, confirmUninstall.displayName)
+                }
+              >
+                Uninstall
+              </Button>
+            </div>
+          </div>
+        </ModalFrame>
+      )}
+    </div>
+  );
+}
