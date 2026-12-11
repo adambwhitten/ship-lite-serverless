@@ -423,8 +423,40 @@ pub struct ClaudeIdentity {
 ///   and the email is whatever was captured at connect time. We deliberately do
 ///   NOT shell out here (the opaque token can't be validated cheaply anyway).
 pub async fn resolve_claude_identity(account_id: &str) -> ClaudeIdentity {
+    // For a separate workspace, ask Claude itself which login it would use in
+    // that workspace's folder. Reading files alone showed another workspace's
+    // account when the login wasn't really separate.
+    let mut cli_says_signed_out = false;
+    // A workspace's own one-year token is what its chats run on (it's
+    // injected whenever the workspace has no interactive login), so it wins.
+    if account_id != DEFAULT_ACCOUNT_ID
+        && interactive_claude_login(account_id).is_none()
+        && read_from_keychain(account_id, CLAUDE_TOKEN_KEY).is_some()
+    {
+        let valid = should_inject_claude_token(read_claude_token_expiry(account_id), unix_now());
+        return ClaudeIdentity {
+            state: if valid {
+                ClaudeConnState::Connected
+            } else {
+                ClaudeConnState::NeedsReconnect
+            },
+            email: read_from_keychain(account_id, CLAUDE_EMAIL_KEY),
+        };
+    }
+    if account_id != DEFAULT_ACCOUNT_ID {
+        match claude_cli_auth_status_in(Some(&claude_config_dir(account_id))).await {
+            Some((true, email)) => {
+                return ClaudeIdentity {
+                    state: ClaudeConnState::Connected,
+                    email,
+                };
+            }
+            Some((false, _)) => cli_says_signed_out = true,
+            None => {}
+        }
+    }
     // An interactive /login is what the agent actually uses, so report it.
-    if let Some(email) = interactive_claude_login(account_id) {
+    if let Some(email) = interactive_claude_login(account_id).filter(|_| !cli_says_signed_out) {
         return ClaudeIdentity {
             state: ClaudeConnState::Connected,
             email: Some(email),
@@ -486,11 +518,28 @@ async fn resolve_default_claude_identity() -> ClaudeIdentity {
 /// older CLI without the `auth` subcommand) — so callers may fall back to
 /// weaker signals.
 pub async fn claude_cli_auth_status() -> Option<(bool, Option<String>)> {
+    claude_cli_auth_status_in(None).await
+}
+
+/// `claude auth status` for one workspace: with `config_dir` set, the CLI
+/// reports the login it would actually use inside that workspace's own config
+/// folder (`None` = the machine's native login). Never injects a token.
+pub async fn claude_cli_auth_status_in(
+    config_dir: Option<&std::path::Path>,
+) -> Option<(bool, Option<String>)> {
     let binary = find_binary_by_name("claude")?;
     let mut cmd = create_command(binary);
     cmd.args(["auth", "status"]);
     cmd.env("PATH", get_extended_path());
-    // Native locations; do NOT pin CLAUDE_CONFIG_DIR or inject a token.
+    cmd.env_remove("CLAUDE_CODE_OAUTH_TOKEN");
+    match config_dir {
+        Some(dir) => {
+            cmd.env("CLAUDE_CONFIG_DIR", dir);
+        }
+        None => {
+            // Native locations; do NOT pin CLAUDE_CONFIG_DIR.
+        }
+    }
     let tokio_cmd = tokio::process::Command::from(cmd);
     let out = run_with_timeout(tokio_cmd, "claude auth status", 10)
         .await

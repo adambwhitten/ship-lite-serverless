@@ -225,6 +225,33 @@ pub async fn sign_out_agent(agent_id: String) -> Result<(), CommandError> {
     }
 
     let active_account_id = get_active_account_id().unwrap_or_else(|_| "default".to_string());
+
+    // Claude: log out of *this workspace's* login only. Its login lives in a
+    // Keychain entry tied to the workspace's own config folder, so run the
+    // CLI's logout with that folder set. Deleting files (below) left the login
+    // in place.
+    if agent.id == "claude-code" {
+        // Tests must never sign the real Claude login out.
+        if cfg!(test) {
+            return Ok(());
+        }
+        crate::commands::accounts::clear_claude_token(&active_account_id);
+        if let Some(binary) = find_binary_by_name(agent.binary_name) {
+            let mut cmd = create_command(&binary);
+            cmd.args(["auth", "logout"]);
+            cmd.env("PATH", crate::utils::get_extended_path());
+            let mut env = crate::commands::accounts::get_env_vars_for_account(&active_account_id);
+            env.remove("CLAUDE_CODE_OAUTH_TOKEN");
+            cmd.envs(env);
+            cmd.env_remove("CLAUDE_CODE_OAUTH_TOKEN");
+            let tokio_cmd = tokio::process::Command::from(cmd);
+            let _ =
+                crate::external_command::run_with_timeout(tokio_cmd, "claude auth logout", 15).await;
+        }
+        tracing::info!(account_id = %active_account_id, "Claude signed out for workspace");
+        return Ok(());
+    }
+
     let dir = agent_auth_dir(&active_account_id, agent);
 
     if !dir.exists() {

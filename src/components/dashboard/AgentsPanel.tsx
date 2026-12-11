@@ -533,6 +533,15 @@ export function AgentsPanel() {
                               Update
                             </DropdownItem>
                           )}
+                          {agent.authed && agent.id === 'claude-code' && (
+                            <DropdownItem
+                              onSelect={() =>
+                                void handleSignOut(agent).then(() => startAuth(agent, false))
+                              }
+                            >
+                              Use a different account…
+                            </DropdownItem>
+                          )}
                           {agent.authed && (
                             <DropdownItem onSelect={() => void handleSignOut(agent)}>
                               Sign out
