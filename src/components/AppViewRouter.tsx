@@ -193,8 +193,6 @@ export function AppViewRouter({
               onSelectTab={noop}
               onAddTab={noop}
               onCloseTab={noop}
-              hasDevServer={false}
-              isRestartingDevServer={false}
               devServerRunning={false}
             />
             <div className="project-loading-body">

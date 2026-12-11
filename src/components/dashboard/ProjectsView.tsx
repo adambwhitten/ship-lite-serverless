@@ -9,7 +9,6 @@
 
 import { memo } from 'react';
 import { ProjectList } from './ProjectList';
-import { CreateProject } from './CreateProject';
 import { ImportProject } from './ImportProject';
 import { ImportTypePicker } from './ImportTypePicker';
 import { PluginSlot } from '../plugins/PluginSlot';
@@ -35,8 +34,6 @@ interface ProjectsViewProps {
   isAuthCheckDone: boolean;
   onGitHubConnect: () => void;
 
-  showCreateModal: boolean;
-  onCloseCreateModal: () => void;
   onProjectCreated: (projectPath: string) => void;
   importView: 'none' | 'picker' | 'github';
   setImportView: (view: 'none' | 'picker' | 'github') => void;
@@ -72,8 +69,6 @@ export const ProjectsView = memo(function ProjectsView({
   githubUsername,
   isAuthCheckDone,
   onGitHubConnect,
-  showCreateModal,
-  onCloseCreateModal,
   onProjectCreated,
   importView,
   setImportView,
@@ -121,9 +116,6 @@ export const ProjectsView = memo(function ProjectsView({
             />
           )}
         </div>
-        {showCreateModal && (
-          <CreateProject onComplete={onProjectCreated} onCancel={onCloseCreateModal} />
-        )}
         {importView === 'picker' && (
           <ImportTypePicker
             onSelectGitHub={() => setImportView('github')}

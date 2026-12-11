@@ -64,7 +64,6 @@ import { DevServerLogs } from '../terminal/DevServerLogs';
 import { PaneMenu } from './PaneMenu';
 import { ContextPanel } from '../context/ContextPanel';
 import { ProjectBriefPanel } from '../projectKit/ProjectBriefPanel';
-import { listProjectContext } from '../../lib/context';
 import { sessionRegistry } from '../../lib/sessionRegistry';
 import { defaultWorkspaceTab, workspacePreviewCapabilities } from './workspaceViewState';
 import { useWorkspaceShortcutControls } from '../../hooks/useWorkspaceShortcutControls';
@@ -481,17 +480,6 @@ const WorkspaceViewInner = memo(function WorkspaceViewInner({
   const mcpModal = useModal('mcp');
   const contextModal = useModal('contextPanel');
   const briefModal = useModal('projectBrief');
-  // How many context items the project has — shown on the rail row.
-  const [contextCount, setContextCount] = useState(0);
-  useEffect(() => {
-    let cancelled = false;
-    listProjectContext(currentProject.path)
-      .then((items) => !cancelled && setContextCount((items ?? []).length))
-      .catch(() => !cancelled && setContextCount(0));
-    return () => {
-      cancelled = true;
-    };
-  }, [currentProject.path]);
   const devCommandModal = useModal('devCommand');
   const projectSettingsModal = useModal('projectSettings');
   useEffect(() => {
@@ -1265,39 +1253,9 @@ const WorkspaceViewInner = memo(function WorkspaceViewInner({
               onAddTab={addTerminalTab}
               onCloseTab={closeTerminalTab}
               onRenameTab={handleRenameTab}
-              hasDevServer={hasDevServer}
-              isRestartingDevServer={isRestartingDevServer}
               devServerRunning={hasDevServer}
-              onOpenDevServerLogs={
-                isWebProject || hasDevServer
-                  ? () => {
-                      setIsPreviewHidden(false);
-                      setWorkspaceTab('terminal');
-                    }
-                  : undefined
-              }
-              onRestartDevServer={
-                isWebProject || customDevCommand ? () => void handleRestartDevServer() : undefined
-              }
-              devServerUrl={
-                isWebProject && devServerPort > 0 ? `http://localhost:${devServerPort}` : undefined
-              }
               isProjectDevServerRunning={isProjectDevServerRunning}
-              worktrees={worktree.worktrees}
               onAddWorktree={worktree.openCreate}
-              currentBranch={currentBranch}
-              branches={branches}
-              openPRs={openPRs}
-              hasUncommittedChanges={hasUncommittedChanges}
-              onViewBranches={() => {
-                setIsPreviewHidden(false);
-                setWorkspaceTab('branches');
-              }}
-              onViewPRs={() => {
-                setIsPreviewHidden(false);
-                setWorkspaceTab('prs');
-              }}
-              contextCount={contextCount}
               onOpenContext={contextModal.open}
               onOpenBrief={briefModal.open}
               onSwitchAccount={onSwitchAccount}
@@ -1477,6 +1435,26 @@ const WorkspaceViewInner = memo(function WorkspaceViewInner({
                     pluginProject={pluginProject}
                     pluginActions={pluginActions}
                     pluginTheme={pluginTheme}
+                    devServer={
+                      hasDevServer || isRestartingDevServer
+                        ? {
+                            url:
+                              isWebProject && devServerPort > 0
+                                ? `http://localhost:${devServerPort}`
+                                : undefined,
+                            running: hasDevServer,
+                            restarting: isRestartingDevServer,
+                            onOpenLogs: () => {
+                              setIsPreviewHidden(false);
+                              setWorkspaceTab('terminal');
+                            },
+                            onRestart:
+                              isWebProject || customDevCommand
+                                ? () => void handleRestartDevServer()
+                                : undefined,
+                          }
+                        : undefined
+                    }
                   />
                   {team.panel}
                 </WorkspaceDock>
@@ -1486,11 +1464,7 @@ const WorkspaceViewInner = memo(function WorkspaceViewInner({
           </div>
         )}
 
-        <ContextPanel
-          projectPath={currentProject.path}
-          onSendToAgent={sendToClaude}
-          onChanged={setContextCount}
-        />
+        <ContextPanel projectPath={currentProject.path} onSendToAgent={sendToClaude} />
 
         <ProjectBriefPanel projectPath={currentProject.path} />
 

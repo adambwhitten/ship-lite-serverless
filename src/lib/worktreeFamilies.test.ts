@@ -134,4 +134,10 @@ describe('worktreeFamilies', () => {
     await flush();
     expect(familyRootOf(WT)).toBe(`${ROOT}/wrong-name`);
   });
+
+  it("folds Claude Code's agent worktrees into the repo they were made in", () => {
+    expect(familyRootOf('/Users/me/ShipStudio/wisper/.claude/worktrees/agent-a2ce6d7d')).toBe(
+      '/Users/me/ShipStudio/wisper'
+    );
+  });
 });

@@ -1009,6 +1009,11 @@ export const Terminal = forwardRef<TerminalHandle, TerminalProps>(function Termi
         const attach = await attachPtySession(backendSessionId);
         if (!mounted) return;
         if (attach.buffer.length > 0) {
+          // Earlier output means this process started fine and is just quiet
+          // (an idle agent writes nothing). The startup watchdog is for silent
+          // first spawns only; without this it killed idle sessions on a
+          // project switch and the respawn failed with "Session ID in use".
+          receivedOutput = true;
           // Replay ring-buffer tail so a newly-attached xterm shows prior
           // output (critical for project switches back to a background tab).
           // Through the flow controller like every other bulk write, so the
@@ -1061,7 +1066,20 @@ export const Terminal = forwardRef<TerminalHandle, TerminalProps>(function Termi
                 // Grace period so the killed PTY's exit event (same session
                 // id) is delivered before the respawned run subscribes —
                 // otherwise it would look like the new process exiting.
-                respawnTimer = setTimeout(() => {
+                respawnTimer = setTimeout(async () => {
+                  // If Claude saved this conversation, the respawn must resume
+                  // it: `--session-id` on an existing conversation exits with
+                  // "Session ID is already in use" and the history is lost.
+                  if (agent.id === 'claude-code' && sessionName) {
+                    try {
+                      attemptResume = await invoke<boolean>('claude_session_exists', {
+                        projectPath,
+                        sessionId: sessionName,
+                      });
+                    } catch {
+                      /* keep the current choice */
+                    }
+                  }
                   if (mounted) void setupPty(0);
                 }, RESPAWN_GRACE_MS);
               });

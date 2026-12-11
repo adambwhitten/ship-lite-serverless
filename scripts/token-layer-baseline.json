@@ -1960,8 +1960,20 @@
     },
     {
       "path": "src/styles/features/workspace/columns.css",
-      "token": "--font-size-12",
+      "token": "--duration-fast",
       "count": 1,
+      "reason": "Transitional primitive consumer; replace with an owner-appropriate semantic or component role."
+    },
+    {
+      "path": "src/styles/features/workspace/columns.css",
+      "token": "--ease-standard",
+      "count": 1,
+      "reason": "Transitional primitive consumer; replace with an owner-appropriate semantic or component role."
+    },
+    {
+      "path": "src/styles/features/workspace/columns.css",
+      "token": "--font-size-12",
+      "count": 2,
       "reason": "Transitional primitive consumer; replace with an owner-appropriate semantic or component role."
     },
     {
@@ -1985,7 +1997,7 @@
     {
       "path": "src/styles/features/workspace/columns.css",
       "token": "--space-02",
-      "count": 4,
+      "count": 5,
       "reason": "Transitional primitive consumer; replace with an owner-appropriate semantic or component role."
     },
     {

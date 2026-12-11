@@ -5,7 +5,6 @@ import userEvent from '@testing-library/user-event';
 import { ModalProvider } from '../../contexts/ModalContext';
 import { PaletteContextProvider } from '../CommandPalette/paletteContext';
 import { sessionRegistry } from '../../lib/sessionRegistry';
-import type { PullRequestInfo } from '../../lib/branches';
 import { mockInvokeResponse } from '../../test/setup';
 import { WorkspaceSidebar } from './WorkspaceSidebar';
 
@@ -43,27 +42,9 @@ function railProps(
     onSelectTab: vi.fn(),
     onAddTab: vi.fn(),
     onCloseTab: vi.fn(),
-    hasDevServer: false,
-    isRestartingDevServer: false,
     devServerRunning: false,
     ...overrides,
   };
-}
-
-function pr(overrides: Partial<PullRequestInfo>): PullRequestInfo {
-  return {
-    number: 12,
-    title: 'Tighten hero spacing',
-    headRef: 'feat/hero',
-    baseRef: 'main',
-    author: 'me',
-    state: 'OPEN',
-    mergeable: 'MERGEABLE',
-    isDraft: false,
-    url: 'https://github.com/acme/site/pull/12',
-    createdAt: '2026-10-01T00:00:00Z',
-    ...overrides,
-  } as PullRequestInfo;
 }
 
 describe('WorkspaceSidebar rail', () => {
@@ -135,46 +116,13 @@ describe('WorkspaceSidebar rail', () => {
     expect(props.onAddTab).toHaveBeenCalledWith('terminal');
   });
 
-  it('shows the current branch with its pull request and opens the PR view', async () => {
-    const onViewPRs = vi.fn();
-    render(
-      <WorkspaceSidebar
-        {...railProps({ currentBranch: 'feat/hero', openPRs: [pr({ isDraft: true })], onViewPRs })}
-      />,
-      { wrapper: Providers }
-    );
-
-    const branch = screen.getByRole('button', { name: 'feat/hero' });
-    expect(within(branch).getByText('#12')).toBeInTheDocument();
-    expect(branch.querySelector('.rail-pr.is-draft')).not.toBeNull();
-    await userEvent.click(branch);
-    expect(onViewPRs).toHaveBeenCalled();
-  });
-
-  it('lists open PRs for other branches by title', () => {
-    render(
-      <WorkspaceSidebar
-        {...railProps({ currentBranch: 'main', openPRs: [pr({})], onViewPRs: vi.fn() })}
-      />,
-      { wrapper: Providers }
-    );
-    const row = screen.getByRole('button', { name: 'Tighten hero spacing' });
-    expect(row.querySelector('.rail-pr.is-open')).not.toBeNull();
-  });
-
-  it('marks uncommitted work on the current branch', () => {
-    render(
-      <WorkspaceSidebar
-        {...railProps({
-          currentBranch: 'main',
-          hasUncommittedChanges: true,
-          onViewBranches: vi.fn(),
-        })}
-      />,
-      { wrapper: Providers }
-    );
-    const branch = screen.getByRole('button', { name: 'main' });
-    expect(within(branch).getByText('edited')).toBeInTheDocument();
+  it('keeps git, context, brief and the dev server out of the rail', () => {
+    render(<WorkspaceSidebar {...railProps({ onOpenContext: vi.fn(), onOpenBrief: vi.fn() })} />, {
+      wrapper: Providers,
+    });
+    expect(screen.queryByRole('button', { name: 'Context' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Brief' })).toBeNull();
+    expect(document.querySelector('.rail-pr, .rail-branch')).toBeNull();
   });
 
   it('shows other open projects as single rows that reopen on their last tab', async () => {

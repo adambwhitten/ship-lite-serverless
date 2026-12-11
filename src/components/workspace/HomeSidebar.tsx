@@ -93,8 +93,6 @@ export function HomeSidebar({
       onSelectTab={noop}
       onAddTab={noop}
       onCloseTab={noop}
-      hasDevServer={false}
-      isRestartingDevServer={false}
       devServerRunning={false}
       isProjectDevServerRunning={isProjectDevServerRunning}
       onStopDevServer={onStopDevServer}

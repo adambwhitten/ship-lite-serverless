@@ -37,6 +37,7 @@ import {
 } from '@/components/icons';
 import { ToolbarDropdown } from './ToolbarDropdown';
 import { ColumnHeader } from './ColumnHeader';
+import { DevServerChip, type DevServerChipProps } from './DevServerChip';
 import { TerminalSplitDividers } from './TerminalSplitDividers';
 import { TerminalSplitHeaders } from './TerminalSplitHeaders';
 
@@ -113,6 +114,8 @@ export interface WorkspaceTerminalPaneProps {
   pluginProject: PluginProjectData | null;
   pluginActions: PluginAppActions;
   pluginTheme: PluginThemeData;
+  /** The project's dev server, shown beside the project name. */
+  devServer?: DevServerChipProps;
 }
 
 const AGENT_PANEL_FLOATING_SIZE = { width: 560, height: 680 };
@@ -173,6 +176,7 @@ export function WorkspaceTerminalPane(props: WorkspaceTerminalPaneProps) {
     pluginProject,
     pluginActions,
     pluginTheme,
+    devServer,
   } = props;
 
   // The rail: which slot this panel's placeholder belongs in, and where to
@@ -216,6 +220,7 @@ export function WorkspaceTerminalPane(props: WorkspaceTerminalPaneProps) {
               {tabTitles.get(activeTerminalTab)?.trim() || getActiveTabAgent().displayName}
             </span>
             <span className="column-header__meta">{currentProject.name}</span>
+            {devServer && <DevServerChip {...devServer} />}
           </ColumnHeader>
           <StaleEnvBanner projectPath={currentProject.path} />
           <div

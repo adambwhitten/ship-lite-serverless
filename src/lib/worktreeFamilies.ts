@@ -31,6 +31,10 @@ let version = 0;
 export function familyRootOf(path: string): string {
   const cached = roots.get(path);
   if (cached !== undefined) return cached;
+  // Claude Code's own agent worktrees (`<repo>/.claude/worktrees/<name>`)
+  // belong to the repo they were made in, not a project of their own.
+  const agentWorktree = path.match(/^(.*?)[/\\]\.claude[/\\]worktrees[/\\][^/\\]+[/\\]?$/);
+  if (agentWorktree) return agentWorktree[1];
   if (!isManagedWorktreePath(path)) return path;
   return worktreeParentPath(path) ?? path;
 }

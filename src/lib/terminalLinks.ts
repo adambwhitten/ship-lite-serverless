@@ -287,6 +287,19 @@ class MultilineWebLinksAddon implements ITerminalAddon {
   private _provider: IDisposable | undefined;
 
   public activate(terminal: Terminal): void {
+    // Hyperlinks a program prints (Claude Code's links) go through xterm's
+    // linkHandler. Its default asks "this link could be dangerous" and then
+    // calls window.open, which the app's webview ignores, so nothing opened.
+    // Open them in the browser directly, like plain-text links.
+    terminal.options.linkHandler = {
+      allowNonHttpProtocols: false,
+      activate: (_event, uri) => {
+        if (!/^https?:\/\//i.test(uri)) return;
+        openUrl(uri).catch((err: unknown) => {
+          logger.warn('[terminalLinks] Failed to open link', { uri, error: String(err) });
+        });
+      },
+    };
     this._provider = terminal.registerLinkProvider({
       provideLinks: (bufferLineNumber: number, callback: (links: ILink[] | undefined) => void) => {
         const computed = computeMultilineLinks(

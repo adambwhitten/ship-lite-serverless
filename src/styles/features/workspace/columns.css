@@ -238,3 +238,44 @@
 .ss-dropdown__menu:is(.right-pane-menu, .rail-menu, .rail-workspace-menu) {
   z-index: var(--z-workspace-header);
 }
+
+/* Dev server, next to the project name in the agent header. */
+.dev-server-chip {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-02);
+}
+
+.dev-server-chip__main {
+  color: var(--text-muted);
+  font-size: var(--font-size-12);
+  font-variant-numeric: tabular-nums;
+}
+
+.dev-server-chip__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-pill);
+  background: var(--text-faint);
+}
+
+.dev-server-chip__dot.is-running {
+  background: var(--accent-success);
+}
+
+.dev-server-chip__dot.is-restarting {
+  background: var(--accent-warning);
+}
+
+/* Restart and open-in-browser stay out of the way until the header is hovered. */
+.dev-server-chip__action {
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease-standard);
+}
+
+.agent-column-header:hover .dev-server-chip__action,
+.dev-server-chip__action:focus-visible,
+.dev-server-chip__action[aria-expanded='true'] {
+  opacity: 1;
+}

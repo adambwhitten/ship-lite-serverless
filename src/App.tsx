@@ -39,6 +39,7 @@ import { useNotifications } from './hooks/useNotifications';
 import { useProjectLifecycle } from './hooks/useProjectLifecycle';
 import { useAppSetup } from './hooks/useAppSetup';
 import { AppViewRouter } from './components/AppViewRouter';
+import { CreateProject } from './components/dashboard/CreateProject';
 import { useFindingHandoff } from './hooks/useWorkflowHandoff';
 import { useStartAgentRequests } from './hooks/useStartAgentRequests';
 import { useAccountSelectNavigation } from './hooks/useAccountSelectNavigation';
@@ -1208,8 +1209,6 @@ function AppContents({ initialProjectPath }: AppProps) {
     githubUsername: integrations.github.username,
     isAuthCheckDone: isInitialCheckDone,
     onGitHubConnect: handleGitHubConnectFromOverlay,
-    showCreateModal,
-    onCloseCreateModal: handleCloseCreateModal,
     onProjectCreated: (path: string) => void handleProjectCreated(path),
     importView,
     setImportView,
@@ -1301,6 +1300,15 @@ function AppContents({ initialProjectPath }: AppProps) {
         onDismissToast={dismissToast}
         quitConfirmModal={quitConfirmModal}
       />
+      {/* App-level so "New Project" works from inside a project too, not only
+          on Home (it used to render in ProjectsView and silently did nothing
+          anywhere else). */}
+      {showCreateModal && (
+        <CreateProject
+          onComplete={(path: string) => void handleProjectCreated(path)}
+          onCancel={handleCloseCreateModal}
+        />
+      )}
     </>
   );
 }

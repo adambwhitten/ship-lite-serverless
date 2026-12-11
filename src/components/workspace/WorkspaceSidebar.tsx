@@ -3,7 +3,7 @@
  *
  * Deliberately flat, after Cursor's agent sidebar: one-line rows with a small
  * status glyph, a label and a quiet right-hand meta. The current project shows
- * its agents, terminals, branches / pull requests and dev server as rows; every
+ * its agents and terminals as rows; every
  * other open project is a single row underneath. Creation and management live
  * in the project's `···` menu instead of per-section headers and buttons.
  *
@@ -40,9 +40,7 @@ import {
   NewWorkspaceIcon,
   PanelLeftIcon,
   PlusIcon,
-  PullRequestIcon,
   SearchIcon,
-  ResetIcon,
   SettingsIcon,
   SwitchWorkspaceIcon,
   LoginIcon,
@@ -51,7 +49,6 @@ import {
 import { IconButton } from '../primitives/IconButton';
 import { PanelResizeHandle } from '../primitives/PanelResizeHandle';
 import { Dropdown, DropdownDivider, DropdownItem } from '../primitives/Dropdown';
-import { BrowserDropdown } from '../preview/BrowserDropdown';
 import { FlagLoader } from '../brand/FlagLoader';
 import { NewAccountModal } from '../accounts/NewAccountModal';
 import { RenameProjectModal } from '../dashboard/RenameProjectModal';
@@ -62,8 +59,6 @@ import { useWindowDrag } from '../../hooks/useWindowDrag';
 import { ALL_AGENTS, TERMINAL, getAgentById } from '../../lib/agent';
 import { getDevServerPort, setDevServerPort } from '../../lib/project';
 import { preferredPortForProject } from '../../lib/ports';
-import type { WorktreeInfo } from '../../lib/worktrees';
-import type { BranchInfo, PullRequestInfo } from '../../lib/branches';
 import {
   familyRootOf,
   ensureFamilyRoot,
@@ -143,31 +138,14 @@ interface Props {
   onRenameTab?: (id: number, name: string) => void;
 
   // Dev server
-  hasDevServer: boolean;
-  isRestartingDevServer: boolean;
   devServerRunning: boolean;
-  onOpenDevServerLogs?: () => void;
-  onRestartDevServer?: () => void;
-  devServerUrl?: string;
   isProjectDevServerRunning?: (projectPath: string) => boolean;
   onStopDevServer?: (projectPath: string) => void | Promise<void>;
 
   // Git
-  /** All worktrees of the current repository (main first). */
-  worktrees?: WorktreeInfo[];
   /** Open the "New worktree" modal. */
   onAddWorktree?: () => void;
-  currentBranch?: string | null;
-  branches?: BranchInfo[];
-  openPRs?: PullRequestInfo[];
-  hasUncommittedChanges?: boolean;
-  /** Show the Branches view. */
-  onViewBranches?: () => void;
-  /** Show the Pull Requests view. */
-  onViewPRs?: () => void;
 
-  /** Private meeting records attached to the current project. */
-  contextCount?: number;
   onOpenContext?: () => void;
   /** Open the Brief popup (where the project stands, from its docs). */
   onOpenBrief?: () => void;
@@ -208,23 +186,6 @@ function shortAgo(timestamp: number | undefined): string | undefined {
   return `${Math.floor(hours / 24)}d`;
 }
 
-function hostOf(url: string | undefined): string {
-  if (!url) return 'Dev server';
-  try {
-    return new URL(url).host;
-  } catch {
-    return 'Dev server';
-  }
-}
-
-function prState(pr: PullRequestInfo): 'draft' | 'open' | 'merged' | 'closed' {
-  if (pr.state === 'MERGED') return 'merged';
-  if (pr.state === 'CLOSED') return 'closed';
-  return pr.isDraft ? 'draft' : 'open';
-}
-
-const PR_STATE_LABEL = { draft: 'Draft', open: 'Open', merged: 'Merged', closed: 'Closed' };
-
 export const WorkspaceSidebar = memo(function WorkspaceSidebar({
   isHomeActive,
   activeNav,
@@ -248,23 +209,10 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebar({
   onAddTab,
   onCloseTab,
   onRenameTab,
-  hasDevServer,
-  isRestartingDevServer,
   devServerRunning,
-  onOpenDevServerLogs,
-  onRestartDevServer,
-  devServerUrl,
   isProjectDevServerRunning,
   onStopDevServer,
-  worktrees,
   onAddWorktree,
-  currentBranch,
-  branches,
-  openPRs,
-  hasUncommittedChanges,
-  onViewBranches,
-  onViewPRs,
-  contextCount = 0,
   onOpenContext,
   onOpenBrief,
   onCreateProject,
@@ -513,91 +461,6 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebar({
     });
   }, [terminalTabs, currentRegistryTabs, tabTitles, attentionTabs]);
 
-  /** Branch rows: the checked-out branch, other worktrees, then open PRs whose
-   *  branch isn't already on screen. A branch with a PR carries its number. */
-  const gitRows = useMemo(() => {
-    const prs = openPRs ?? [];
-    const prFor = (branch: string | null | undefined) =>
-      branch ? prs.find((pr) => pr.headRef === branch) : undefined;
-    const rows: Array<{
-      key: string;
-      kind: 'branch' | 'pr';
-      label: string;
-      meta?: string;
-      state?: ReturnType<typeof prState>;
-      tone?: 'live';
-      isCurrent?: boolean;
-      title?: string;
-      onSelect?: () => void;
-    }> = [];
-    const shown = new Set<string>();
-
-    if (currentBranch) {
-      const info = branches?.find((b) => b.name === currentBranch);
-      const pr = prFor(currentBranch);
-      const ahead = info?.aheadOfMain ?? 0;
-      rows.push({
-        key: `branch-${currentBranch}`,
-        kind: pr ? 'pr' : 'branch',
-        state: pr ? prState(pr) : undefined,
-        label: currentBranch,
-        isCurrent: true,
-        meta: pr
-          ? `#${pr.number}`
-          : info?.isDefault
-            ? 'live'
-            : hasUncommittedChanges
-              ? 'edited'
-              : ahead > 0
-                ? `↑${ahead}`
-                : undefined,
-        tone: info?.isDefault && !pr ? ('live' as const) : undefined,
-        title: pr ? `${pr.title} — ${PR_STATE_LABEL[prState(pr)]}` : 'Current branch',
-        onSelect: pr ? onViewPRs : onViewBranches,
-      });
-      shown.add(currentBranch);
-    }
-
-    for (const wt of worktrees ?? []) {
-      const name = wt.branch ?? wt.head;
-      if (wt.isCurrent || shown.has(name)) continue;
-      const pr = prFor(wt.branch);
-      rows.push({
-        key: `wt-${wt.path}`,
-        kind: pr ? 'pr' : 'branch',
-        state: pr ? prState(pr) : undefined,
-        label: name,
-        meta: pr ? `#${pr.number}` : 'worktree',
-        title: `Switch to worktree ${name}`,
-        onSelect: () => onSelectProject(wt.path),
-      });
-      shown.add(name);
-    }
-
-    for (const pr of prs) {
-      if (shown.has(pr.headRef)) continue;
-      rows.push({
-        key: `pr-${pr.number}`,
-        kind: 'pr',
-        state: prState(pr),
-        label: pr.title || pr.headRef,
-        meta: `#${pr.number}`,
-        title: `${pr.headRef} → ${pr.baseRef} — ${PR_STATE_LABEL[prState(pr)]}`,
-        onSelect: onViewPRs,
-      });
-    }
-    return rows;
-  }, [
-    currentBranch,
-    branches,
-    openPRs,
-    worktrees,
-    hasUncommittedChanges,
-    onViewBranches,
-    onViewPRs,
-    onSelectProject,
-  ]);
-
   // ---------------------------------------------------------------- menus
 
   const closeFamily = useCallback(
@@ -813,88 +676,6 @@ export const WorkspaceSidebar = memo(function WorkspaceSidebar({
                             }
                           />
                         ))}
-                        {gitRows.map((row) => (
-                          <RailRow
-                            key={row.key}
-                            icon={
-                              row.kind === 'pr' ? (
-                                <span className={`rail-pr is-${row.state}`}>
-                                  <PullRequestIcon size={13} />
-                                </span>
-                              ) : (
-                                <span className="rail-branch">
-                                  <BranchIcon size={13} />
-                                </span>
-                              )
-                            }
-                            label={row.label}
-                            meta={row.meta}
-                            metaTone={row.tone}
-                            title={row.title}
-                            onSelect={row.onSelect}
-                          />
-                        ))}
-                        {onOpenContext && (
-                          <RailRow
-                            icon={<PasteIcon size={13} />}
-                            label="Context"
-                            meta={contextCount > 0 ? String(contextCount) : undefined}
-                            title="Outside context for this project — meetings, emails, screenshots, files"
-                            onSelect={onOpenContext}
-                          />
-                        )}
-                        {(hasDevServer || isRestartingDevServer) && (
-                          <RailRow
-                            icon={
-                              <StatusGlyph
-                                glyph={
-                                  isRestartingDevServer
-                                    ? 'thinking'
-                                    : devServerRunning
-                                      ? 'active'
-                                      : 'idle'
-                                }
-                              />
-                            }
-                            label={hostOf(devServerUrl)}
-                            meta={isRestartingDevServer ? 'restarting' : undefined}
-                            title="Dev server logs"
-                            onSelect={onOpenDevServerLogs}
-                            actions={
-                              <>
-                                {onRestartDevServer && !isRestartingDevServer && (
-                                  <IconButton
-                                    variant="ghost"
-                                    className="rail-action"
-                                    icon={<ResetIcon size={11} />}
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      onRestartDevServer();
-                                    }}
-                                    aria-label="Restart dev server"
-                                    title="Restart dev server"
-                                  />
-                                )}
-                                {devServerUrl && (
-                                  <BrowserDropdown
-                                    url={devServerUrl}
-                                    buttonClassName="rail-action"
-                                    buttonVariant="ghost"
-                                    iconOnly
-                                  />
-                                )}
-                              </>
-                            }
-                          />
-                        )}
-                        {onOpenBrief && (
-                          <RailRow
-                            icon={<FileTextIcon size={13} />}
-                            label="Brief"
-                            title="Where this project stands: current state, decisions, handoffs"
-                            onSelect={onOpenBrief}
-                          />
-                        )}
                       </ul>
                     </section>
                   )}
